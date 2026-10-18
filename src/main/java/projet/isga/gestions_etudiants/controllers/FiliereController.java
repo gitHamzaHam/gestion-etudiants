@@ -2,7 +2,7 @@ package projet.isga.gestions_etudiants.controllers;
 
 import org.springframework.web.bind.annotation.*;
 import projet.isga.gestions_etudiants.entities.Filiere;
-import projet.isga.gestions_etudiants.services.IFiliereService; // <-- CHANGEMENT : Import de l'interface spécifique
+import projet.isga.gestions_etudiants.services.IFiliereService;
 
 import java.util.List;
 
@@ -10,10 +10,10 @@ import java.util.List;
 @RequestMapping("/api/filieres")
 public class FiliereController {
 
-    // <-- CHANGEMENT : On utilise IFiliereService au lieu de IService
+
     private final IFiliereService filiereService;
 
-    // <-- CHANGEMENT : On injecte IFiliereService
+
     public FiliereController(IFiliereService filiereService) {
         this.filiereService = filiereService;
     }
@@ -46,7 +46,6 @@ public class FiliereController {
 
     @GetMapping("/accreditation/{id}")
     public List<Filiere> getFilieresByAccreditation(@PathVariable Long id) {
-        // Maintenant, cette ligne fonctionne parfaitement !
         return filiereService.trouverParAccreditation(id);
     }
 }

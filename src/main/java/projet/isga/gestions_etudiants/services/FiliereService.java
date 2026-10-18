@@ -15,7 +15,7 @@ public class FiliereService implements IFiliereService {
         this.repository = repository;
     }
 
-    // --- Les 5 méthodes héritées de IService ---
+
 
     @Override
     public Filiere ajouter(Filiere filiere) {
@@ -29,7 +29,7 @@ public class FiliereService implements IFiliereService {
 
     @Override
     public Filiere trouverParId(Long id) {
-        // orElse(null) évite de faire planter l'application si l'ID n'existe pas
+
         return repository.findById(id).orElse(null);
     }
 
@@ -43,7 +43,8 @@ public class FiliereService implements IFiliereService {
         repository.deleteById(id);
     }
 
-    // --- La méthode spécifique héritée de IFiliereService ---
+
+
 
     @Override
     public List<Filiere> trouverParAccreditation(Long idAccreditation) {

@@ -11,7 +11,8 @@ import java.util.List;
 public interface FiliereRepository extends JpaRepository<Filiere, Long> {
 
 
-    public Filiere findByNom(String nom);
-    public List<Filiere> findByAccreditationId(long id);
+    List<Filiere> findByNom(String nom);
+    List<Filiere> findByAccreditationId(Long idAccreditation);
+
 }
 
