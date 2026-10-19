@@ -28,6 +28,11 @@ public class FiliereController {
         return filiereService.trouverParId(id);
     }
 
+    @GetMapping("/nom/{nom}")
+    public List<Filiere> getFilieresByNom(@PathVariable String nom) {
+        return filiereService.trouverParNom(nom);
+    }
+
     @PostMapping
     public Filiere createFiliere(@RequestBody Filiere filiere) {
         return filiereService.ajouter(filiere);

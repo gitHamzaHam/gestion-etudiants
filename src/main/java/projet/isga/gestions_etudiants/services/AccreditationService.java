@@ -17,10 +17,16 @@ public class AccreditationService implements IAccreditationService {
 
     @Override
     public Accreditation ajouter(Accreditation accreditation) {
-
+// Vérification des champs obligatoires (nom)
         if (accreditation.getNom() == null || accreditation.getNom().trim().isEmpty()) {
             throw new IllegalArgumentException("Le nom de l'accréditation est obligatoire");
         }
+// Nom unique
+        List<Accreditation> existantes = repository.findByNom(accreditation.getNom());
+        if (!existantes.isEmpty()) {
+            throw new IllegalArgumentException("Un accreditation avec ce nom existe déjà");
+        }
+
         return repository.save(accreditation);
     }
 

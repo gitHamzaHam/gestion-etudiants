@@ -26,8 +26,8 @@ public class AccreditationController {
     public Accreditation getAccreditationById(@PathVariable Long id) {
         return accreditationService.trouverParId(id);
     }
-    @GetMapping("/{recherche}")
-    public List<Accreditation> getAccreditationsByNom(@PathVariable String nom) {
+    @GetMapping("/recherche")
+    public List<Accreditation> getAccreditationsByNom(@RequestParam String nom) {
         return accreditationService.trouverParNom(nom);
 
 
@@ -37,7 +37,7 @@ public class AccreditationController {
         return accreditationService.ajouter(accreditation);
     }
 
-    // PUT : http://localhost:8080/api/accreditations/1
+
     @PutMapping("/{id}")
     public Accreditation updateAccreditation(@PathVariable Long id, @RequestBody Accreditation accreditation) {
         accreditation.setId(id);

@@ -13,6 +13,6 @@ public interface FiliereRepository extends JpaRepository<Filiere, Long> {
 
     List<Filiere> findByNom(String nom);
     List<Filiere> findByAccreditationId(Long idAccreditation);
-
+    boolean existsByNomAndAccreditationId(String nom, Long idAccreditation);
 }
 

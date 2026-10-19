@@ -8,5 +8,8 @@ import  java.util.List;
 
 @Repository
 public interface SemestreRepository extends JpaRepository<Semestre, Long> {
+
     List<Semestre> findByFiliereId(Long idFiliere);
+    boolean existsByNomAndFiliereId(String nom, Long idFiliere);
+    List<Semestre> findByNom(String nom, Long idFiliere);
 }

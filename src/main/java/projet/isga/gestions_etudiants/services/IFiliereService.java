@@ -5,7 +5,8 @@ import java.util.List;
 
 public interface IFiliereService extends IService<Filiere, Long> {
 
-
+    List<Filiere> trouverParNom(String nom);
     List<Filiere> trouverParAccreditation(Long idAccreditation);
+
 
 }

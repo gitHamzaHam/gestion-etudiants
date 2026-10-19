@@ -18,10 +18,26 @@ public class SemestreService implements ISemestreService {
 
     @Override
     public Semestre ajouter(Semestre semestre) {
-        // La fameuse règle métier
+
+        // Vérification des champs obligatoires (nom)
+
         if (semestre.getNom() == null || semestre.getNom().trim().isEmpty()) {
             throw new IllegalArgumentException("Le nom du semestre est obligatoire");
         }
+
+        // Filiere obligatoire pour un semestre
+
+        if (semestre.getFiliere() == null || semestre.getFiliere().getId() == null) {
+            throw new IllegalArgumentException("Le semestre doit obligatoirement être rattaché à une filière");
+        }
+
+        // Nom unique par filiere
+
+        boolean existeDeja = repository.existsByNomAndFiliereId(semestre.getNom(), semestre.getFiliere().getId());
+        if (existeDeja) {
+            throw new IllegalArgumentException("Le semestre '" + semestre.getNom() + "' existe déjà pour cette filière.");
+        }
+
         return repository.save(semestre);
     }
 
@@ -31,14 +47,19 @@ public class SemestreService implements ISemestreService {
     }
 
     @Override
+    public List<Semestre> trouverParNom(String nom, Long idFiliere) {
+        return repository.findByNom(nom, idFiliere);
+    }
+
+    @Override
     public Semestre trouverParId(Long id) {
-        // orElse(null) renverra "null" proprement si l'ID n'est pas trouvé
+
         return repository.findById(id).orElse(null);
     }
 
     @Override
     public Semestre modifier(Semestre entity) {
-        // En Spring Data JPA, "save" sert à la fois pour ajouter et pour modifier !
+
         return repository.save(entity);
     }
 

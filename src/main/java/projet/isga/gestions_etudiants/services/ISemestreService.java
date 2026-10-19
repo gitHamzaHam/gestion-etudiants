@@ -8,5 +8,6 @@ public interface ISemestreService extends IService<Semestre, Long> {
 
 
     List<Semestre> trouverParFiliereId(long idFiliere);
+    List<Semestre> trouverParNom(String nom, Long idFiliere);
 
 }
