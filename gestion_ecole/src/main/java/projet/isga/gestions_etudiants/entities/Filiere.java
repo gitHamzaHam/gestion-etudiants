@@ -1,5 +1,8 @@
 package projet.isga.gestions_etudiants.entities;
 
+
+import com.fasterxml.jackson.annotation.JsonBackReference;
+
 import jakarta.persistence.*;
 
 import java.util.List;
@@ -10,6 +13,11 @@ public class Filiere {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String nom;
+
+    @ManyToOne
+    @JoinColumn(name = "accreditation_id")
+    @JsonBackReference
+    private Accreditation accreditation;
 
     public String getNom() {
         return nom;
@@ -47,7 +55,5 @@ public class Filiere {
     private List<Etudiant> etudiants;
 
 
-    @ManyToOne
-    @JoinColumn(name = "accreditation_id")
-    private Accreditation accreditation;
+
 }

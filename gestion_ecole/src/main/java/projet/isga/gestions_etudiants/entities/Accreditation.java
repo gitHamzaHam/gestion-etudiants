@@ -1,5 +1,7 @@
 package projet.isga.gestions_etudiants.entities;
 
+
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import java.util.List;
 
@@ -18,6 +20,7 @@ public class Accreditation {
     private String dateFin;
 
     @OneToMany(mappedBy = "accreditation" , fetch = FetchType.EAGER)
+    @JsonManagedReference
     private List<Filiere> filieres;
 
 

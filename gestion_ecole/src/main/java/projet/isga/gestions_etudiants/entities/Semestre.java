@@ -1,6 +1,7 @@
 package projet.isga.gestions_etudiants.entities;
 
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.util.List;
 
@@ -15,6 +16,7 @@ public class Semestre {
 
     @ManyToOne
     @JoinColumn(name = "filiere_id")
+    @JsonIgnore
     private Filiere filiere;
 
     @OneToMany(mappedBy = "semestre", cascade = CascadeType.ALL)

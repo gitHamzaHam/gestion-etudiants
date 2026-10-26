@@ -1,5 +1,6 @@
 package projet.isga.gestions_etudiants.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 
@@ -14,6 +15,7 @@ public class Module {
 
     @ManyToOne
     @JoinColumn(name = "semestre_id")
+    @JsonIgnore
     private Semestre semestre;
 
     public Module(){

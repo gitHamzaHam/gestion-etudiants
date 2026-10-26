@@ -1,6 +1,7 @@
 package projet.isga.gestion_profs.controllers;
 
 
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import projet.isga.gestion_profs.entities.Professeur;
 import projet.isga.gestion_profs.services.IProfesseurService;
@@ -32,18 +33,15 @@ public class ProfesseurController {
         return professeurService.trouverParNom(nom);
     }
 
-    @GetMapping("/module/{idModule}")
-    public List<Professeur> getProfesseursByModuleId(@PathVariable Long idModule) {
-        return professeurService.trouverParModuleId(idModule);
-    }
+
 
     @PostMapping
-    public Professeur createProfesseur(@RequestBody Professeur professeur) {
+    public Professeur createProfesseur(@Valid @RequestBody Professeur professeur) {
         return professeurService.ajouter(professeur);
     }
 
     @PutMapping("/{id}")
-    public Professeur updateProfesseur(@PathVariable Long id, @RequestBody Professeur professeur) {
+    public Professeur updateProfesseur(@PathVariable Long id, @Valid @RequestBody Professeur professeur) {
         professeur.setId(id);
         return professeurService.modifier(professeur);
 

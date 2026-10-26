@@ -19,10 +19,6 @@ public class ProfesseurService implements IProfesseurService {
 
     @Override
     public Professeur ajouter(Professeur professeur) {
-// Vérification des champs obligatoires (nom)
-        if (professeur.getNom() == null || professeur.getNom().trim().isEmpty()) {
-            throw new IllegalArgumentException("Le nom du professeur est obligatoire");
-        }
         return repository.save(professeur);
     }
 
@@ -55,12 +51,7 @@ public class ProfesseurService implements IProfesseurService {
         return repository.findByNom(nom);
 
     }
-    @Override
-    public List<Professeur> trouverParModuleId(Long idModule) {
 
-        return repository.findByModuleId(idModule);
-
-    }
 
 
 }

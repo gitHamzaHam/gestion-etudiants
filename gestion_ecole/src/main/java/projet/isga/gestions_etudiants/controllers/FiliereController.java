@@ -25,6 +25,7 @@ public class FiliereController {
 
     @GetMapping("/{id}")
     public Filiere getFiliereById(@PathVariable Long id) {
+
         return filiereService.trouverParId(id);
     }
 

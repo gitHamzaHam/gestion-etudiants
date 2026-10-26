@@ -5,6 +5,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 
 
 @Entity
@@ -12,12 +14,18 @@ import jakarta.persistence.Id;
 public class Professeur {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-
     private Long id;
+
+    @NotBlank(message = "Le nom du professeur est obligatoire")
     private String nom;
+
+    @NotBlank(message = "Le prénom du professeur est obligatoire")
     private String prenom;
+
+    @NotBlank(message = "L'email du professeur est obligatoire")
+    @Email(message = "L'email du professeur doit être valide")
     private String email;
-    private Long moduleId;
+
 
     public Long getId() {
         return id;
@@ -27,13 +35,7 @@ public class Professeur {
         this.id = id;
     }
 
-    public Long getModuleId() {
-        return moduleId;
-    }
 
-    public void setModuleId(Long moduleId) {
-        this.moduleId = moduleId;
-    }
 
     public String getEmail() {
         return email;

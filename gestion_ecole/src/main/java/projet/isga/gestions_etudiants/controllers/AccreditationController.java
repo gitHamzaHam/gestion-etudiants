@@ -44,7 +44,7 @@ public class AccreditationController {
         return accreditationService.modifier(accreditation);
     }
 
-    // DELETE : http://localhost:8080/api/accreditations/1
+
     @DeleteMapping("/{id}")
     public void deleteAccreditation(@PathVariable Long id) {
         accreditationService.supprimer(id);

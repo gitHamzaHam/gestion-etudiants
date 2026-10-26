@@ -13,6 +13,6 @@ import java.util.List;
 public interface ProfesseurRepository extends JpaRepository<Professeur, Long> {
 
     List<Professeur> findByNom(String nom);
-    List<Professeur> findByModuleId(Long idModule);
+
 
 }
