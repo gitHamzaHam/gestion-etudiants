@@ -7,7 +7,7 @@ import projet.isga.gestions_etudiants.services.AccreditationService;
 import projet.isga.gestions_etudiants.services.IAccreditationService;
 
 import java.util.List;
-
+@CrossOrigin(origins = "http://localhost:5173")
 @RestController
 @RequestMapping("/api/accreditations")
 public class AccreditationController {

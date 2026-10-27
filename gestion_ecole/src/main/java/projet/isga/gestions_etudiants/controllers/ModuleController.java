@@ -1,10 +1,9 @@
-package projet.isga.gestions_etudiants.controllers;
+package controllers;
 
 
 import org.springframework.web.bind.annotation.*;
 import projet.isga.gestions_etudiants.entities.Module;
 
-import projet.isga.gestions_etudiants.entities.Semestre;
 import projet.isga.gestions_etudiants.services.IModuleService;
 
 

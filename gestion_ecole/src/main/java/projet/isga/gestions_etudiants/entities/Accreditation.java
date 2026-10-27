@@ -14,6 +14,7 @@ public class Accreditation {
 
     private String nom;
 
+    private String description;
 
     private String dateDebut;
 
@@ -63,5 +64,13 @@ public class Accreditation {
 
     public void setFilieres(List<Filiere> filieres) {
         this.filieres = filieres;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 }

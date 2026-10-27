@@ -30,6 +30,28 @@ public class AccreditationService implements IAccreditationService {
             throw new IllegalArgumentException("Un accreditation avec ce nom existe déjà");
         }
 
+        if (accreditation.getDescription() == null || accreditation.getDescription().trim().isEmpty()) {
+            throw new IllegalArgumentException("La description de l'accréditation est obligatoire");
+        }
+
+        if (accreditation.getDateDebut() == null || accreditation.getDateDebut().trim().isEmpty()) {
+            throw new IllegalArgumentException("La date de début est obligatoire");
+        }
+
+
+        if (accreditation.getDateFin() == null || accreditation.getDateFin().trim().isEmpty()) {
+            throw new IllegalArgumentException("La date de fin est obligatoire");
+        }
+
+
+        if (accreditation.getDateDebut().compareTo(accreditation.getDateFin()) > 0) {
+            throw new IllegalArgumentException("La date de début ne peut pas être ultérieure à la date de fin");
+        }
+
+
+
+
+
         return repository.save(accreditation);
     }
 
