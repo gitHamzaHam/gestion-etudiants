@@ -1,0 +1,10 @@
+spring.application.name=gateway
+server.port=8888
+eureka.client.service-url.defaultZone=http://localhost:8761/eureka
+
+# Définition explicite de la route
+spring.cloud.gateway.routes[0].id=ecole-route
+spring.cloud.gateway.routes[0].uri=lb://GESTION-ECOLE
+spring.cloud.gateway.routes[0].predicates[0]=Path=/gestion-ecole/**
+# StripPrefix=1 supprime '/gestion-ecole' avant d'envoyer la requête au port 8080
+spring.cloud.gateway.routes[0].filters[0]=StripPrefix=1
