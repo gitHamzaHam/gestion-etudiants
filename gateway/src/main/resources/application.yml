@@ -1,10 +1,59 @@
-spring.application.name=gateway
-server.port=8888
-eureka.client.service-url.defaultZone=http://localhost:8761/eureka
+server:
+  port: 8888
 
-# Définition explicite de la route
-spring.cloud.gateway.routes[0].id=ecole-route
-spring.cloud.gateway.routes[0].uri=lb://GESTION-ECOLE
-spring.cloud.gateway.routes[0].predicates[0]=Path=/gestion-ecole/**
-# StripPrefix=1 supprime '/gestion-ecole' avant d'envoyer la requête au port 8080
-spring.cloud.gateway.routes[0].filters[0]=StripPrefix=1
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin, RETAIN_FIRST
+          globalcors:
+            add-to-simple-url-handler-mapping: true
+            cors-configurations:
+              '[/**]':
+                allowedOrigins:
+                  - "http://localhost:5173"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders:
+                  - "*"
+                allowCredentials: true
+                maxAge: 3600
+          routes:
+            - id: ecole-route
+              uri: lb://GESTION-ECOLE
+              predicates:
+                - Path=/gestion-ecole/**
+              filters:
+                - StripPrefix=1
+
+            - id: profs-route
+              uri: lb://GESTION-PROFS
+              predicates:
+                - Path=/gestion-profs/**
+              filters:
+                - StripPrefix=1
+
+            - id: affect-route
+              uri: lb://GESTION-ENSEIGNEMENT
+              predicates:
+                - Path=/gestion-enseignement/**
+              filters:
+                - StripPrefix=1
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka
+
+logging:
+  level:
+    org.springframework.cloud.gateway: TRACE

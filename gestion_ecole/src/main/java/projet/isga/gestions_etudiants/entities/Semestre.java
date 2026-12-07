@@ -1,60 +1,33 @@
 package projet.isga.gestions_etudiants.entities;
 
-
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
+@Getter
+@Setter
 public class Semestre {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-
     private Long id;
+
     private String nom;
 
-    @ManyToOne
+    // Accepté en entrée ({"filiere": {"id": 1}}), jamais renvoyé en sortie.
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "filiere_id")
-    @JsonIgnore
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Filiere filiere;
 
+    // Chargé via @EntityGraph dans le repository (évite le N+1).
+    // Lecture seule en JSON : les modules se créent via /api/modules.
     @OneToMany(mappedBy = "semestre", cascade = CascadeType.ALL)
-    private List<Module> modules;
-
-    public Semestre(){
-
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getNom() {
-        return nom;
-    }
-
-    public void setNom(String nom) {
-        this.nom = nom;
-    }
-
-    public Filiere getFiliere() {
-        return filiere;
-    }
-
-    public void setFiliere(Filiere filiere) {
-        this.filiere = filiere;
-    }
-
-    public List<Module> getModules() {
-        return modules;
-    }
-
-    public void setModules(List<Module> modules) {
-        this.modules = modules;
-    }
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private List<Module> modules = new ArrayList<>();
 }

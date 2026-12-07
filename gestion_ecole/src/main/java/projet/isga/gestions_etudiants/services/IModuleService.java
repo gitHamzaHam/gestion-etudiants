@@ -4,9 +4,7 @@ import projet.isga.gestions_etudiants.entities.Module;
 
 import java.util.List;
 
-public interface IModuleService extends IService<Module, Long>{
-
-    Module trouverParId(Long id);
+public interface IModuleService extends IService<Module, Long> {
 
     List<Module> trouverParNom(String nom);
 

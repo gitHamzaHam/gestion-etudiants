@@ -20,5 +20,7 @@ public interface IAffectationService {
 
     Affectation trouverParId(Long id);
 
+    void supprimerAffectation(Long id);
+
     AffectationResponseDTO getAffectationComplete(Long id);
 }

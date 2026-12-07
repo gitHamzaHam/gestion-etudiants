@@ -35,9 +35,7 @@ public class AffectationServiceImpl implements IAffectationService {
     @Override
 
     public Affectation creerAffectation(Affectation affectation) {
-        //
-        //
-        //
+
         return repository.save(affectation);
     }
 
@@ -79,6 +77,11 @@ public class AffectationServiceImpl implements IAffectationService {
     public Affectation trouverParId(Long id) {
 
         return repository.findById(id).orElse(null);
+    }
+
+    @Override
+    public void supprimerAffectation(Long id) {
+        repository.deleteById(id);
     }
 
     @Override
