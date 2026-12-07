@@ -45,6 +45,10 @@ public class AffectationController {
 
 
 }
+    @DeleteMapping("/{id}")
+    public void supprimerAffectation(@PathVariable Long id) {
+        service.supprimerAffectation(id);
+    }
 
     @GetMapping({"/module/{moduleId}"})
     public List<Affectation> trouverParModule(@PathVariable Long moduleId) {

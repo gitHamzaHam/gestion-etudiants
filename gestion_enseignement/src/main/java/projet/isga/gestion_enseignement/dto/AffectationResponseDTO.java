@@ -1,5 +1,8 @@
 package projet.isga.gestion_enseignement.dto;
 
+
+import projet.isga.gestion_profs.entities.Professeur;
+
 public class AffectationResponseDTO {
 
     private Long id;

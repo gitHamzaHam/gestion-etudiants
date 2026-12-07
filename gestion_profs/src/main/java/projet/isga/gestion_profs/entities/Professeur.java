@@ -27,6 +27,10 @@ public class Professeur {
     private String email;
 
 
+
+    @NotBlank(message = "Le numéro de téléphone du professeur est obligatoire")
+    private String telephone;
+
     public Long getId() {
         return id;
     }
@@ -35,7 +39,13 @@ public class Professeur {
         this.id = id;
     }
 
+    public String getTelephone() {
+        return telephone;
+    }
 
+    public void setTelephone(String telephone) {
+        this.telephone = telephone;
+    }
 
     public String getEmail() {
         return email;

@@ -3,31 +3,39 @@ package projet.isga.gestion_enseignement.services;
 
 
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import projet.isga.gestion_enseignement.clients.ModuleRestClient;
 import projet.isga.gestion_enseignement.dto.AffectationResponseDTO;
+
 import projet.isga.gestion_enseignement.dto.ModuleDTO;
 import projet.isga.gestion_enseignement.dto.ProfesseurDTO;
 import projet.isga.gestion_enseignement.repositories.AffectationRepository;
 import projet.isga.gestion_enseignement.entities.Affectation;
+import projet.isga.gestion_enseignement.clients.ProfesseurRestClient;
+
+
+
 import java.util.List;
 
 @Service
 public class AffectationServiceImpl implements IAffectationService {
 
     private final AffectationRepository repository;
-    private final RestTemplate restTemplate;
+    private final ModuleRestClient moduleClient;
+    private final ProfesseurRestClient profClient;
 
-    public AffectationServiceImpl(AffectationRepository repository, RestTemplate restTemplate) {
+
+    public AffectationServiceImpl(AffectationRepository repository, ModuleRestClient moduleClient,
+                                  ProfesseurRestClient profClient) {
         this.repository = repository;
-        this.restTemplate = restTemplate;
+        this.moduleClient = moduleClient;
+        this.profClient = profClient;
+
     }
 
     @Override
 
     public Affectation creerAffectation(Affectation affectation) {
-        //
-        //
-        //
+
         return repository.save(affectation);
     }
 
@@ -43,13 +51,10 @@ public class AffectationServiceImpl implements IAffectationService {
     }
 
 
-
     @Override
     public List<Affectation> trouverParModule(Long moduleId) {
         return repository.findByModuleId(moduleId);
     }
-
-
 
 
     @Override
@@ -75,6 +80,11 @@ public class AffectationServiceImpl implements IAffectationService {
     }
 
     @Override
+    public void supprimerAffectation(Long id) {
+        repository.deleteById(id);
+    }
+
+    @Override
     public AffectationResponseDTO getAffectationComplete(Long id) {
 
         Affectation affectation = repository.findById(id)
@@ -86,17 +96,14 @@ public class AffectationServiceImpl implements IAffectationService {
         responseDTO.setAnneeAcademique(affectation.getAnneeAcademique());
         responseDTO.setTypeCours(affectation.getTypeCours());
 
-        String urlProfesseur = "http://localhost:8081/api/professeurs/" + affectation.getProfesseurId();
-        ProfesseurDTO profDTO = restTemplate.getForObject(urlProfesseur, ProfesseurDTO.class);
+        ProfesseurDTO profDTO = profClient.getProfesseurById(affectation.getProfesseurId());
         responseDTO.setProfesseur(profDTO);
 
-
-        String urlModule = "http://localhost:8080/api/modules/" + affectation.getModuleId();
-        ModuleDTO moduleDTO = restTemplate.getForObject(urlModule, ModuleDTO.class);
+        ModuleDTO moduleDTO = moduleClient.getModuleById(affectation.getModuleId());
         responseDTO.setModule(moduleDTO);
-
 
         return responseDTO;
     }
-
 }
+
+
