@@ -10,6 +10,14 @@ dialog.modal {
   box-shadow: var(--shadow-md);
 }
 
+dialog.modal--lg {
+  inline-size: min(52rem, calc(100vw - 2rem));
+}
+
+dialog.modal--xl {
+  inline-size: min(64rem, calc(100vw - 2rem));
+}
+
 dialog.modal[open] {
   display: flex;
   flex-direction: column;

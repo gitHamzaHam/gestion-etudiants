@@ -170,6 +170,55 @@
   color: var(--danger-solid-text);
 }
 
+.page-shell__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.page-shell__icon-btn svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.page-shell__icon-btn:hover:not(:disabled),
+.page-shell__icon-btn:focus-visible:not(:disabled) {
+  background-color: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-strong);
+}
+
+.page-shell__icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.page-shell__icon-btn--danger {
+  color: var(--status-error-text);
+}
+
+.page-shell__icon-btn--danger:hover:not(:disabled),
+.page-shell__icon-btn--danger:focus-visible:not(:disabled) {
+  background-color: var(--status-error-bg);
+  border-color: var(--status-error-border);
+  color: var(--status-error-text);
+}
+
 .page-shell__relation-link {
   display: inline-flex;
   align-items: center;
@@ -245,11 +294,28 @@
   line-height: 1.4;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .page-shell__icon-btn {
+    transition: none;
+  }
+}
+
 @media (forced-colors: active) {
   .page-shell__action-btn,
   .page-shell__btn-sm,
   .page-shell__btn-danger {
     border: 1px solid ButtonText;
+  }
+
+  .page-shell__icon-btn {
+    border: 1px solid ButtonText;
+    background-color: ButtonFace;
+    color: ButtonText;
+  }
+
+  .page-shell__icon-btn:disabled {
+    border-color: GrayText;
+    color: GrayText;
   }
 
   .form-input,

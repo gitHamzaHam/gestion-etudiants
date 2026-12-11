@@ -7,9 +7,20 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuth";
+import type { UserRole } from "../../types/auth";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import { Sidebar } from "./Sidebar";
 import "./AppLayout.css";
+
+const ROLE_LABELS: Record<string, string> = {
+  ROLE_ADMIN: "Administration",
+  ROLE_GUEST: "Invité",
+};
+
+function formatRoleLabel(role: UserRole): string {
+  return Object.hasOwn(ROLE_LABELS, role) ? ROLE_LABELS[role] : role;
+}
 
 const MOBILE_MEDIA_QUERY = "(max-width: 768px)";
 
@@ -32,6 +43,7 @@ function getServerMobileSnapshot(): boolean {
 export function AppLayout() {
   const sidebarId = useId();
   const location = useLocation();
+  const { user, logout } = useAuth();
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -117,7 +129,25 @@ export function AppLayout() {
         </div>
         <div className="app-header__end">
           <ThemeToggle />
-          <span className="app-header__meta">Gestion École</span>
+          {user ? (
+            <span
+              className={
+                user.role === "ROLE_ADMIN"
+                  ? "app-header__role-badge app-header__role-badge--admin"
+                  : "app-header__role-badge app-header__role-badge--guest"
+              }
+              title={`${user.fullName} (${user.email})`}
+            >
+              {formatRoleLabel(user.role)}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            className="app-header__logout"
+            onClick={logout}
+          >
+            Déconnexion
+          </button>
         </div>
       </header>
 

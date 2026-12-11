@@ -27,4 +27,8 @@ public interface AccreditationRepository extends JpaRepository<Accreditation, Lo
     boolean existsByNom(String nom);
 
     boolean existsByNomAndIdNot(String nom, Long id);
+
+    boolean existsByNomIgnoreCase(String nom);
+
+    boolean existsByNomIgnoreCaseAndIdNot(String nom, Long id);
 }

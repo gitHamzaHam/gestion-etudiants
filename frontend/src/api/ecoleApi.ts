@@ -1,6 +1,8 @@
 import { apiClient } from "./client";
 import type {
   Accreditation,
+  AccreditationCascadeRequest,
+  AccreditationCascadeResponse,
   AccreditationPayload,
   Filiere,
   FiliereCreatePayload,
@@ -17,6 +19,26 @@ const ACCREDITATIONS_BASE = "/gestion-ecole/api/accreditations";
 const FILIERES_BASE = "/gestion-ecole/api/filieres";
 const SEMESTRES_BASE = "/gestion-ecole/api/semestres";
 const MODULES_BASE = "/gestion-ecole/api/modules";
+
+export async function checkAccreditationNameExists(
+  nom: string,
+): Promise<boolean> {
+  const { data } = await apiClient.get<{ exists: boolean }>(
+    `${ACCREDITATIONS_BASE}/exists`,
+    { params: { nom: nom.trim() } },
+  );
+  return data.exists === true;
+}
+
+export async function createAccreditationCascade(
+  payload: AccreditationCascadeRequest,
+): Promise<AccreditationCascadeResponse> {
+  const { data } = await apiClient.post<AccreditationCascadeResponse>(
+    `${ACCREDITATIONS_BASE}/cascade`,
+    payload,
+  );
+  return data;
+}
 
 export const accreditationApi = {
   async getAll(signal?: AbortSignal): Promise<Accreditation[]> {
@@ -52,6 +74,9 @@ export const accreditationApi = {
     );
     return data;
   },
+
+  createCascade: createAccreditationCascade,
+  checkExists: checkAccreditationNameExists,
 
   async update(
     id: number,

@@ -1,4 +1,9 @@
 import axios from "axios";
+import {
+  clearAuthSession,
+  getStoredToken,
+  hasAuthClearListeners,
+} from "../context/authStorage";
 import { ApiError, isProblemDetail, toApiError } from "../types/problemDetail";
 
 export const apiClient = axios.create({
@@ -6,6 +11,28 @@ export const apiClient = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
+});
+
+function isLoginRequest(url?: string): boolean {
+  if (!url) {
+    return false;
+  }
+
+  try {
+    const base = apiClient.defaults.baseURL ?? "http://localhost:8888";
+    const { pathname } = new URL(url, base);
+    return pathname.replace(/\/+$/, "") === "/auth/login";
+  } catch {
+    return url.replace(/\/+$/, "") === "/auth/login";
+  }
+}
+
+apiClient.interceptors.request.use((config) => {
+  const token = getStoredToken();
+  if (token) {
+    config.headers.setAuthorization(`Bearer ${token}`);
+  }
+  return config;
 });
 
 apiClient.interceptors.response.use(
@@ -30,6 +57,18 @@ apiClient.interceptors.response.use(
       }
 
       const { status, statusText, data } = error.response;
+
+      if (status === 401 && !isLoginRequest(error.config?.url)) {
+        clearAuthSession();
+        if (
+          !hasAuthClearListeners() &&
+          typeof window !== "undefined" &&
+          window.location.pathname !== "/login"
+        ) {
+          window.location.replace("/login");
+        }
+      }
+
       const fallbackTitle = statusText || `Erreur HTTP ${status}`;
 
       if (isProblemDetail(data)) {

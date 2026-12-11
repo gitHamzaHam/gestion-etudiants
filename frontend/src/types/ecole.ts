@@ -66,3 +66,56 @@ export interface ModuleUpdatePayload {
   coefficient: number;
   semestre?: IdRef;
 }
+
+export interface ModuleCascadeRequest {
+  nom: string;
+  coefficient: number;
+}
+
+export interface SemestreCascadeRequest {
+  nom: string;
+  modules: ModuleCascadeRequest[];
+}
+
+export interface FiliereCascadeRequest {
+  nom: string;
+  semestres: SemestreCascadeRequest[];
+}
+
+export interface AccreditationCascadeRequest {
+  nom: string;
+  description: string;
+  dateDebut: string;
+  dateFin: string;
+  filieres: FiliereCascadeRequest[];
+}
+
+export interface ModuleCascadeResponse {
+  id: number;
+  nom: string;
+  coefficient: number;
+}
+
+export interface SemestreCascadeResponse {
+  id: number;
+  nom: string;
+  modules: ModuleCascadeResponse[];
+}
+
+export interface FiliereCascadeResponse {
+  id: number;
+  nom: string;
+  semestres: SemestreCascadeResponse[];
+}
+
+export interface AccreditationCascadeResponse {
+  id: number;
+  nom: string;
+  description: string;
+  dateDebut: string;
+  dateFin: string;
+  filieresCount: number;
+  semestresCount: number;
+  modulesCount: number;
+  filieres: FiliereCascadeResponse[];
+}

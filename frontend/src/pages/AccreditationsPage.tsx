@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { accreditationApi } from "../api/ecoleApi";
+import { AccreditationCascadeWizard } from "../components/accreditations/AccreditationCascadeWizard";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { DataTable } from "../components/ui/DataTable";
 import type { DataTableColumn } from "../components/ui/DataTable";
@@ -8,6 +9,7 @@ import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { FilterBar } from "../components/ui/FilterBar";
 import { Modal } from "../components/ui/Modal";
 import { PageHeader } from "../components/ui/PageHeader";
+import { RowActionButtons } from "../components/ui/RowActionButtons";
 import { StatsRow } from "../components/ui/StatsRow";
 import type { StatCardItem } from "../components/ui/StatsRow";
 import { useApiMutation } from "../hooks/useApiMutation";
@@ -15,6 +17,7 @@ import { useApiResource } from "../hooks/useApiResource";
 import { useDebounce } from "../hooks/useDebounce";
 import { useHighlightParam } from "../hooks/useHighlightParam";
 import type { Accreditation, AccreditationPayload } from "../types/ecole";
+import { formatDateDDMMYYYY } from "../utils/dateFormat";
 import "./PageShell.css";
 
 const EMPTY_ACCREDITATIONS: readonly Accreditation[] = [];
@@ -47,12 +50,12 @@ const ACCREDITATION_COLUMNS: readonly DataTableColumn<Accreditation>[] = [
   {
     key: "dateDebut",
     header: "Date de début",
-    render: (item) => item.dateDebut,
+    render: (item) => formatDateDDMMYYYY(item.dateDebut),
   },
   {
     key: "dateFin",
     header: "Date de fin",
-    render: (item) => item.dateFin,
+    render: (item) => formatDateDDMMYYYY(item.dateFin),
   },
   {
     key: "filieres",
@@ -180,6 +183,7 @@ export function AccreditationsPage() {
   }, [highlightedId, data, context.filiere]);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Accreditation | null>(null);
   const [nom, setNom] = useState("");
   const [description, setDescription] = useState("");
@@ -230,8 +234,8 @@ export function AccreditationsPage() {
     setEditingItem(item);
     setNom(item.nom);
     setDescription(item.description);
-    setDateDebut(item.dateDebut);
-    setDateFin(item.dateFin);
+    setDateDebut(item.dateDebut.slice(0, 10));
+    setDateFin(item.dateFin.slice(0, 10));
     setIsFormOpen(true);
   };
 
@@ -292,6 +296,13 @@ export function AccreditationsPage() {
             </button>
             <button
               type="button"
+              className="page-shell__action-btn"
+              onClick={() => setIsWizardOpen(true)}
+            >
+              + Nouveau parcours complet
+            </button>
+            <button
+              type="button"
               className="page-shell__action-btn page-shell__action-btn--primary"
               onClick={openCreateModal}
             >
@@ -333,22 +344,12 @@ export function AccreditationsPage() {
           onClearHighlight={clearHighlight}
           highlightMessage={highlightMessage}
           renderActions={(item) => (
-            <>
-              <button
-                type="button"
-                className="page-shell__btn-sm"
-                onClick={() => openEditModal(item)}
-              >
-                Modifier
-              </button>
-              <button
-                type="button"
-                className="page-shell__btn-sm page-shell__btn-danger"
-                onClick={() => openDeleteDialog(item)}
-              >
-                Supprimer
-              </button>
-            </>
+            <RowActionButtons
+              editLabel={`Modifier ${item.nom}`}
+              deleteLabel={`Supprimer ${item.nom}`}
+              onEdit={() => openEditModal(item)}
+              onDelete={() => openDeleteDialog(item)}
+            />
           )}
         />
       </div>
@@ -469,6 +470,12 @@ export function AccreditationsPage() {
         }
         isSubmitting={deleteMutation.isSubmitting}
         error={deleteMutation.error}
+      />
+
+      <AccreditationCascadeWizard
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        onCreated={refetch}
       />
     </section>
   );

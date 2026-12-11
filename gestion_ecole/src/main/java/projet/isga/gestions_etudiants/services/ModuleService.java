@@ -3,8 +3,8 @@ package projet.isga.gestions_etudiants.services;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import projet.isga.gestions_etudiants.entities.Module;
-import projet.isga.gestions_etudiants.exceptions.ConflictException;
-import projet.isga.gestions_etudiants.exceptions.ResourceNotFoundException;
+import com.ecole.common.exception.ConflictException;
+import com.ecole.common.exception.ResourceNotFoundException;
 import projet.isga.gestions_etudiants.repositories.FiliereRepository;
 import projet.isga.gestions_etudiants.repositories.ModuleRepository;
 import projet.isga.gestions_etudiants.repositories.SemestreRepository;
@@ -33,6 +33,7 @@ public class ModuleService implements IModuleService {
     @Transactional
     public Module ajouter(Module module) {
         validerNom(module);
+        validerCoefficient(module.getCoefficient());
         Long idSemestre = idSemestre(module);
         verifierSemestreExiste(idSemestre);
 
@@ -58,6 +59,7 @@ public class ModuleService implements IModuleService {
     public Module modifier(Long id, Module donnees) {
         Module existant = trouverParId(id);
         validerNom(donnees);
+        validerCoefficient(donnees.getCoefficient());
 
         // Rattachement : on garde l'actuel si le client n'en envoie pas.
         Long idSemestre = donnees.getSemestre() != null
@@ -107,6 +109,15 @@ public class ModuleService implements IModuleService {
     private void validerNom(Module module) {
         if (module.getNom() == null || module.getNom().trim().isEmpty()) {
             throw new IllegalArgumentException("Le nom du module est obligatoire");
+        }
+    }
+
+    private void validerCoefficient(int coefficient) {
+        if (coefficient <= 0) {
+            throw new IllegalArgumentException("Le coefficient du module doit être strictement positif");
+        }
+        if (coefficient > 8) {
+            throw new IllegalArgumentException("Le coefficient ne peut pas dépasser 8");
         }
     }
 

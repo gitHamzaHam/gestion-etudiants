@@ -10,6 +10,7 @@ import { FilterBar } from "../components/ui/FilterBar";
 import type { FilterSelectConfig } from "../components/ui/FilterBar";
 import { Modal } from "../components/ui/Modal";
 import { PageHeader } from "../components/ui/PageHeader";
+import { RowActionButtons } from "../components/ui/RowActionButtons";
 import { StatsRow } from "../components/ui/StatsRow";
 import type { StatCardItem } from "../components/ui/StatsRow";
 import { useApiMutation } from "../hooks/useApiMutation";
@@ -446,22 +447,12 @@ export function SemestresPage() {
           onClearHighlight={clearHighlight}
           highlightMessage={highlightMessage}
           renderActions={(item) => (
-            <>
-              <button
-                type="button"
-                className="page-shell__btn-sm"
-                onClick={() => openEditModal(item)}
-              >
-                Modifier
-              </button>
-              <button
-                type="button"
-                className="page-shell__btn-sm page-shell__btn-danger"
-                onClick={() => openDeleteDialog(item)}
-              >
-                Supprimer
-              </button>
-            </>
+            <RowActionButtons
+              editLabel={`Modifier ${item.nom}`}
+              deleteLabel={`Supprimer ${item.nom}`}
+              onEdit={() => openEditModal(item)}
+              onDelete={() => openDeleteDialog(item)}
+            />
           )}
         />
       </div>

@@ -1,5 +1,6 @@
 package projet.isga.gestions_etudiants.controllers;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -45,7 +46,7 @@ public class ModuleController {
 
     /** 201 Created + Location | 400 Bad Request | 404 Not Found (semestre inexistant) | 409 Conflict */
     @PostMapping
-    public ResponseEntity<Module> createModule(@RequestBody Module module) {
+    public ResponseEntity<Module> createModule(@Valid @RequestBody Module module) {
         Module cree = service.ajouter(module);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(cree.getId()).toUri();
@@ -54,7 +55,7 @@ public class ModuleController {
 
     /** 200 OK | 400 Bad Request | 404 Not Found | 409 Conflict */
     @PutMapping("/{id}")
-    public ResponseEntity<Module> updateModule(@PathVariable Long id, @RequestBody Module module) {
+    public ResponseEntity<Module> updateModule(@PathVariable Long id, @Valid @RequestBody Module module) {
         return ResponseEntity.ok(service.modifier(id, module));
     }
 

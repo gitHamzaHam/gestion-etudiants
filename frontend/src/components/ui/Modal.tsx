@@ -2,12 +2,16 @@ import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
 import "./Modal.css";
 
+export type ModalSize = "default" | "lg" | "xl";
+
 export interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
   footer?: ReactNode;
+  size?: ModalSize;
+  className?: string;
   closeOnBackdropClick?: boolean;
   closeLabel?: string;
 }
@@ -31,6 +35,8 @@ export function Modal({
   title,
   children,
   footer,
+  size = "default",
+  className,
   closeOnBackdropClick = true,
   closeLabel = "Fermer",
 }: ModalProps) {
@@ -103,10 +109,18 @@ export function Modal({
     }
   };
 
+  const modalClasses = [
+    "modal",
+    size !== "default" ? `modal--${size}` : "",
+    className ?? "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <dialog
       ref={dialogRef}
-      className="modal"
+      className={modalClasses}
       aria-labelledby={titleId}
       onClose={handleDialogClose}
       {...({
