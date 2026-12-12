@@ -30,7 +30,11 @@ public record AccreditationCascadeResponse(
     public record ModuleCascadeResponse(
             Long id,
             String nom,
-            int coefficient
+            int coefficient,
+            Long professeurId
     ) {
+        public ModuleCascadeResponse(Long id, String nom, int coefficient) {
+            this(id, nom, coefficient, null);
+        }
     }
 }

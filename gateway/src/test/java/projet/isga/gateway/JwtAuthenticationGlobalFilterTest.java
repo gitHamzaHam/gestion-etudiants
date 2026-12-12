@@ -247,6 +247,89 @@ class JwtAuthenticationGlobalFilterTest {
 				.header("Access-Control-Request-Method", "GET")
 				.header("Access-Control-Request-Headers", "Authorization")
 				.exchange()
-				.expectStatus().isOk();
+				.expectStatus().isOk()
+				.expectHeader().valueEquals("Access-Control-Allow-Origin", "http://localhost:5173");
+
+		webTestClient.options()
+				.uri("/gestion-profs/api/professeurs/by-ids")
+				.header("Origin", "http://localhost:5173")
+				.header("Access-Control-Request-Method", "POST")
+				.header("Access-Control-Request-Headers", "Authorization,Content-Type")
+				.exchange()
+				.expectStatus().isOk()
+				.expectHeader().valueEquals("Access-Control-Allow-Origin", "http://localhost:5173");
+
+		webTestClient.options()
+				.uri("/gestion-enseignement/api/enseignements/by-modules")
+				.header("Origin", "http://localhost:5173")
+				.header("Access-Control-Request-Method", "POST")
+				.header("Access-Control-Request-Headers", "Authorization,Content-Type")
+				.exchange()
+				.expectStatus().isOk()
+				.expectHeader().valueEquals("Access-Control-Allow-Origin", "http://localhost:5173");
+	}
+
+	@Test
+	void adminRoleTokenForwardsNewBatchAndParcoursRoutesWithStripPrefix() {
+		String adminToken = createJwt("ROLE_ADMIN", Instant.now().plusSeconds(3600));
+
+		webTestClient.post()
+				.uri("/gestion-profs/api/professeurs/by-ids")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON)
+				.bodyValue("[1, 2]")
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody(String.class)
+				.value(body -> assertThat(body).isEqualTo("/api/professeurs/by-ids"));
+
+		webTestClient.post()
+				.uri("/gestion-enseignement/api/enseignements/by-modules")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON)
+				.bodyValue("[10, 20]")
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody(String.class)
+				.value(body -> assertThat(body).isEqualTo("/api/enseignements/by-modules"));
+
+		webTestClient.get()
+				.uri("/gestion-enseignement/api/enseignements/professeur/1/parcours")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody(String.class)
+				.value(body -> assertThat(body).isEqualTo("/api/enseignements/professeur/1/parcours"));
+	}
+
+	@Test
+	void newBatchAndParcoursRoutesEnforceJwtAndRoleAdmin() {
+		String guestToken = createJwt("ROLE_GUEST", Instant.now().plusSeconds(3600));
+
+		webTestClient.post()
+				.uri("/gestion-profs/api/professeurs/by-ids")
+				.exchange()
+				.expectStatus().isUnauthorized()
+				.expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+				.expectBody()
+				.jsonPath("$.status").isEqualTo(401);
+
+		webTestClient.post()
+				.uri("/gestion-enseignement/api/enseignements/by-modules")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + guestToken)
+				.exchange()
+				.expectStatus().isForbidden()
+				.expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+				.expectBody()
+				.jsonPath("$.status").isEqualTo(403);
+
+		webTestClient.get()
+				.uri("/gestion-enseignement/api/enseignements/professeur/1/parcours")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + guestToken)
+				.exchange()
+				.expectStatus().isForbidden()
+				.expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+				.expectBody()
+				.jsonPath("$.status").isEqualTo(403);
 	}
 }

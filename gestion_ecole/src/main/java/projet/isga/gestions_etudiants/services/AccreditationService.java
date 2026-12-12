@@ -9,6 +9,7 @@ import projet.isga.gestions_etudiants.dtos.AccreditationCascadeResponse;
 import projet.isga.gestions_etudiants.dtos.AccreditationCascadeResponse.FiliereCascadeResponse;
 import projet.isga.gestions_etudiants.dtos.AccreditationCascadeResponse.ModuleCascadeResponse;
 import projet.isga.gestions_etudiants.dtos.AccreditationCascadeResponse.SemestreCascadeResponse;
+import projet.isga.gestions_etudiants.dtos.AffectationCreateRequestDTO;
 import projet.isga.gestions_etudiants.dtos.FiliereCascadeRequest;
 import projet.isga.gestions_etudiants.dtos.ModuleCascadeRequest;
 import projet.isga.gestions_etudiants.dtos.SemestreCascadeRequest;
@@ -37,15 +38,18 @@ public class AccreditationService implements IAccreditationService {
     private final FiliereRepository filiereRepository;
     private final SemestreRepository semestreRepository;
     private final ModuleRepository moduleRepository;
+    private final EnseignementGatewayService enseignementGatewayService;
 
     public AccreditationService(AccreditationRepository repository,
                                 FiliereRepository filiereRepository,
                                 SemestreRepository semestreRepository,
-                                ModuleRepository moduleRepository) {
+                                ModuleRepository moduleRepository,
+                                EnseignementGatewayService enseignementGatewayService) {
         this.repository = repository;
         this.filiereRepository = filiereRepository;
         this.semestreRepository = semestreRepository;
         this.moduleRepository = moduleRepository;
+        this.enseignementGatewayService = enseignementGatewayService;
     }
 
     @Override
@@ -85,6 +89,7 @@ public class AccreditationService implements IAccreditationService {
         List<FiliereCascadeRequest> filiereRequests = request.filieres() != null ? request.filieres() : List.of();
         Set<String> filiereNames = new HashSet<>();
         List<FiliereCascadeResponse> filiereResponses = new ArrayList<>();
+        List<AffectationCreateRequestDTO> pendingAffectations = new ArrayList<>();
 
         int filieresCount = 0;
         int semestresCount = 0;
@@ -135,10 +140,20 @@ public class AccreditationService implements IAccreditationService {
                     Module savedModule = moduleRepository.save(module);
                     modulesCount++;
 
+                    if (moduleReq.professeurId() != null) {
+                        pendingAffectations.add(new AffectationCreateRequestDTO(
+                                moduleReq.professeurId(),
+                                savedModule.getId(),
+                                null,
+                                null
+                        ));
+                    }
+
                     moduleResponses.add(new ModuleCascadeResponse(
                             savedModule.getId(),
                             savedModule.getNom(),
-                            savedModule.getCoefficient()
+                            savedModule.getCoefficient(),
+                            moduleReq.professeurId()
                     ));
                 }
 
@@ -154,6 +169,11 @@ public class AccreditationService implements IAccreditationService {
                     savedFiliere.getNom(),
                     semestreResponses
             ));
+        }
+
+        if (!pendingAffectations.isEmpty()) {
+            moduleRepository.flush();
+            enseignementGatewayService.creerAffectationsBatch(pendingAffectations);
         }
 
         return new AccreditationCascadeResponse(

@@ -14,17 +14,17 @@ public interface SemestreRepository extends JpaRepository<Semestre, Long> {
     // Les modules sont exposés dans le JSON : on les charge avec la requête principale (pas de N+1).
 
     @Override
-    @EntityGraph(attributePaths = "modules")
+    @EntityGraph(attributePaths = {"modules", "filiere", "filiere.accreditation"})
     List<Semestre> findAll();
 
     @Override
-    @EntityGraph(attributePaths = "modules")
+    @EntityGraph(attributePaths = {"modules", "filiere", "filiere.accreditation"})
     Optional<Semestre> findById(Long id);
 
-    @EntityGraph(attributePaths = "modules")
+    @EntityGraph(attributePaths = {"modules", "filiere", "filiere.accreditation"})
     List<Semestre> findByFiliereId(Long idFiliere);
 
-    @EntityGraph(attributePaths = "modules")
+    @EntityGraph(attributePaths = {"modules", "filiere", "filiere.accreditation"})
     List<Semestre> findByNomAndFiliereId(String nom, Long idFiliere);
 
     boolean existsByNomAndFiliereId(String nom, Long idFiliere);

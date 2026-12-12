@@ -6,6 +6,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 @Entity
+@Table(
+        name = "affectation",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_affectation_professeur_module",
+                columnNames = {"professeur_id", "module_id"}
+        )
+)
 public class Affectation {
 
     @Id
@@ -13,15 +20,17 @@ public class Affectation {
     private Long id;
 
     @NotNull(message = "L'ID du professeur est obligatoire")
+    @Column(name = "professeur_id", nullable = false)
     private Long professeurId;
 
     @NotNull(message = "L'ID du module est obligatoire")
+    @Column(name = "module_id", nullable = false)
     private Long moduleId;
 
     @NotBlank(message = "L'année académique est obligatoire")
     private String anneeAcademique;
 
-    @NotBlank(message = "Le type ducours est obligatoire")
+    @NotBlank(message = "Le type de cours est obligatoire")
     private String typeCours;
 
     public Long getId() {

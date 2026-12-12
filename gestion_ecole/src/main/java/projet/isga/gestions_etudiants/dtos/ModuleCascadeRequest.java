@@ -12,6 +12,8 @@ public record ModuleCascadeRequest(
         @NotNull(message = "Le coefficient du module est obligatoire")
         @Positive(message = "Le coefficient du module doit être strictement positif")
         @Max(value = 8, message = "Le coefficient ne peut pas dépasser 8")
-        Integer coefficient
+        Integer coefficient,
+
+        Long professeurId
 ) {
 }
