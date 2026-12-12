@@ -9,11 +9,14 @@ export interface HighlightContext {
 
 export interface UseHighlightParamResult {
   highlightedId: number | null;
+  focusId: number | null;
+  isFocused: boolean;
   context: HighlightContext;
   clearHighlight: () => void;
 }
 
 const HIGHLIGHT_PARAMS = [
+  "focusId",
   "highlight",
   "id",
   "module",
@@ -35,12 +38,16 @@ function parseHighlightId(rawValue: string): number | null {
 export function useHighlightParam(): UseHighlightParamResult {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const rawParam =
+  const focusId = parseHighlightId(searchParams.get("focusId")?.trim() || "");
+  const rawLegacyParam =
     searchParams.get("highlight")?.trim() ||
     searchParams.get("id")?.trim() ||
     "";
 
-  const highlightedId = rawParam !== "" ? parseHighlightId(rawParam) : null;
+  const legacyId =
+    rawLegacyParam !== "" ? parseHighlightId(rawLegacyParam) : null;
+  const highlightedId = focusId ?? legacyId;
+  const isFocused = focusId !== null;
 
   const moduleParam = searchParams.get("module")?.trim() || undefined;
   const semestreParam = searchParams.get("semestre")?.trim() || undefined;
@@ -71,5 +78,5 @@ export function useHighlightParam(): UseHighlightParamResult {
     );
   }, [setSearchParams]);
 
-  return { highlightedId, context, clearHighlight };
+  return { highlightedId, focusId, isFocused, context, clearHighlight };
 }

@@ -12,7 +12,13 @@ interface NavItem {
   to: string;
   label: string;
   end?: boolean;
-  icon: "dashboard" | "accreditations" | "filieres" | "semestres" | "modules";
+  icon:
+    | "dashboard"
+    | "accreditations"
+    | "filieres"
+    | "semestres"
+    | "modules"
+    | "professeurs";
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
@@ -21,6 +27,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { to: "/filieres", label: "Filières", icon: "filieres" },
   { to: "/semestres", label: "Semestres", icon: "semestres" },
   { to: "/modules", label: "Modules", icon: "modules" },
+  { to: "/professeurs", label: "Professeurs", icon: "professeurs" },
 ];
 
 function NavIcon({ icon }: { icon: NavItem["icon"] }) {
@@ -103,6 +110,24 @@ function NavIcon({ icon }: { icon: NavItem["icon"] }) {
         >
           <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
           <path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12" />
+        </svg>
+      );
+    case "professeurs":
+      return (
+        <svg
+          className="sidebar__icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
         </svg>
       );
   }

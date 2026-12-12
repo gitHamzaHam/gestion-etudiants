@@ -6,6 +6,7 @@ import { DashboardPage } from "../pages/DashboardPage";
 import { FilieresPage } from "../pages/FilieresPage";
 import { LoginPage } from "../pages/LoginPage";
 import { ModulesPage } from "../pages/ModulesPage";
+import { ProfesseursPage } from "../pages/ProfesseursPage";
 import { SemestresPage } from "../pages/SemestresPage";
 
 export function AppRouter() {
@@ -20,6 +21,7 @@ export function AppRouter() {
             <Route path="filieres" element={<FilieresPage />} />
             <Route path="semestres" element={<SemestresPage />} />
             <Route path="modules" element={<ModulesPage />} />
+            <Route path="professeurs" element={<ProfesseursPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Route>

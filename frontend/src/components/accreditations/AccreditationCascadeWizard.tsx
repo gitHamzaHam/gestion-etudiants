@@ -1,15 +1,19 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import axios from "axios";
 import {
   checkAccreditationNameExists,
   createAccreditationCascade,
 } from "../../api/ecoleApi";
+import { profsApi } from "../../api/profsApi";
 import { useApiMutation } from "../../hooks/useApiMutation";
 import type {
   AccreditationCascadeRequest,
   AccreditationCascadeResponse,
 } from "../../types/ecole";
+import type { Professeur } from "../../types/professeur";
 import { formatDateDDMMYYYY } from "../../utils/dateFormat";
+import { ContratBadge } from "../ui/ContratBadge";
 import { ErrorBanner } from "../ui/ErrorBanner";
 import { Modal } from "../ui/Modal";
 import "./AccreditationCascadeWizard.css";
@@ -26,6 +30,7 @@ interface ModuleDraft {
   clientId: string;
   nom: string;
   coefficient: string;
+  professeurId: string;
 }
 
 interface SemestreDraft {
@@ -81,6 +86,7 @@ function createEmptyModule(): ModuleDraft {
     clientId: createClientId("mod"),
     nom: "",
     coefficient: "1",
+    professeurId: "",
   };
 }
 
@@ -327,6 +333,7 @@ function buildPayload(draft: CascadeDraft): AccreditationCascadeRequest {
         modules: semestre.modules.map((mod) => ({
           nom: mod.nom.trim(),
           coefficient: Number.parseInt(mod.coefficient.trim(), 10),
+          professeurId: mod.professeurId ? Number(mod.professeurId) : null,
         })),
       })),
     })),
@@ -349,9 +356,12 @@ export function AccreditationCascadeWizard({
   const [errors, setErrors] = useState<StepErrors>(() => createEmptyErrors());
   const [stepErrorMessages, setStepErrorMessages] = useState<string[]>([]);
   const [isCheckingName, setIsCheckingName] = useState(false);
+  const [professeurs, setProfesseurs] = useState<Professeur[]>([]);
+  const [professeursLoading, setProfesseursLoading] = useState(false);
 
   const isValidatingRef = useRef(false);
   const isMountedRef = useRef(true);
+  const hasLoadedProfsRef = useRef(false);
   const errorBannerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -360,6 +370,40 @@ export function AccreditationCascadeWizard({
       isMountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!isOpen || hasLoadedProfsRef.current) {
+      return;
+    }
+
+    const controller = new AbortController();
+    setProfesseursLoading(true);
+
+    profsApi
+      .getAll(controller.signal)
+      .then((list) => {
+        if (controller.signal.aborted) return;
+        hasLoadedProfsRef.current = true;
+        setProfesseurs(list);
+        setProfesseursLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted || axios.isCancel(err)) return;
+        setProfesseursLoading(false);
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [isOpen]);
+
+  const professeurById = useMemo(() => {
+    const map = new Map<number, Professeur>();
+    for (const prof of professeurs) {
+      map.set(prof.id, prof);
+    }
+    return map;
+  }, [professeurs]);
 
   useEffect(() => {
     if (stepErrorMessages.length > 0) {
@@ -730,7 +774,7 @@ export function AccreditationCascadeWizard({
     filiereClientId: string,
     semestreClientId: string,
     moduleClientId: string,
-    patch: Partial<Pick<ModuleDraft, "nom" | "coefficient">>,
+    patch: Partial<Pick<ModuleDraft, "nom" | "coefficient" | "professeurId">>,
   ) => {
     setDraft((prev) => ({
       ...prev,
@@ -1376,6 +1420,7 @@ export function AccreditationCascadeWizard({
                               {semestre.modules.map((mod, modIndex) => {
                                 const nomId = `${formId}-mod-nom-${mod.clientId}`;
                                 const coeffId = `${formId}-mod-coeff-${mod.clientId}`;
+                                const profId = `${formId}-mod-prof-${mod.clientId}`;
                                 const nameError =
                                   errors.moduleNames[mod.clientId];
                                 const coeffError =
@@ -1454,6 +1499,41 @@ export function AccreditationCascadeWizard({
                                           {coeffError}
                                         </span>
                                       ) : null}
+                                    </div>
+
+                                    <div className="form-field">
+                                      <label
+                                        htmlFor={profId}
+                                        className="form-label"
+                                      >
+                                        Professeur (optionnel)
+                                      </label>
+                                      <select
+                                        id={profId}
+                                        className="form-select"
+                                        value={mod.professeurId}
+                                        onChange={(e) =>
+                                          handleUpdateModule(
+                                            filiere.clientId,
+                                            semestre.clientId,
+                                            mod.clientId,
+                                            { professeurId: e.target.value },
+                                          )
+                                        }
+                                        disabled={isBusy || professeursLoading}
+                                      >
+                                        <option value="">
+                                          Aucun professeur
+                                        </option>
+                                        {professeurs.map((prof) => (
+                                          <option
+                                            key={prof.id}
+                                            value={String(prof.id)}
+                                          >
+                                            {prof.nomComplet}
+                                          </option>
+                                        ))}
+                                      </select>
                                     </div>
 
                                     <button
@@ -1549,25 +1629,47 @@ export function AccreditationCascadeWizard({
 
                               {semestre.modules.length > 0 ? (
                                 <ul>
-                                  {semestre.modules.map((mod, mIndex) => (
-                                    <li
-                                      key={mod.clientId}
-                                      className="cascade-wizard__tree-node"
-                                    >
-                                      <span className="cascade-wizard__tree-label">
-                                        <span className="cascade-wizard__tree-tag">
-                                          Module
+                                  {semestre.modules.map((mod, mIndex) => {
+                                    const selectedProf =
+                                      mod.professeurId !== ""
+                                        ? professeurById.get(
+                                            Number(mod.professeurId),
+                                          )
+                                        : undefined;
+                                    return (
+                                      <li
+                                        key={mod.clientId}
+                                        className="cascade-wizard__tree-node"
+                                      >
+                                        <span className="cascade-wizard__tree-label">
+                                          <span className="cascade-wizard__tree-tag">
+                                            Module
+                                          </span>
+                                          <span>
+                                            {mod.nom.trim() ||
+                                              `Module ${mIndex + 1}`}
+                                          </span>
+                                          <span className="cascade-wizard__tree-coeff">
+                                            Coeff.{" "}
+                                            {mod.coefficient.trim() || "?"}
+                                          </span>
+                                          {selectedProf ? (
+                                            <span className="cascade-wizard__tree-prof">
+                                              <span>
+                                                {selectedProf.nomComplet}
+                                              </span>
+                                              <ContratBadge
+                                                typeContrat={
+                                                  selectedProf.typeContrat
+                                                }
+                                                size="sm"
+                                              />
+                                            </span>
+                                          ) : null}
                                         </span>
-                                        <span>
-                                          {mod.nom.trim() ||
-                                            `Module ${mIndex + 1}`}
-                                        </span>
-                                        <span className="cascade-wizard__tree-coeff">
-                                          Coeff. {mod.coefficient.trim() || "?"}
-                                        </span>
-                                      </span>
-                                    </li>
-                                  ))}
+                                      </li>
+                                    );
+                                  })}
                                 </ul>
                               ) : null}
                             </li>

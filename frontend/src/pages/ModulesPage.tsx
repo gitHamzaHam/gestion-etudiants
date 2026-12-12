@@ -2,6 +2,7 @@ import { useCallback, useId, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { filiereApi, moduleApi, semestreApi } from "../api/ecoleApi";
+import { profsApi } from "../api/profsApi";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { DataTable } from "../components/ui/DataTable";
 import type { DataTableColumn } from "../components/ui/DataTable";
@@ -15,7 +16,9 @@ import { StatsRow } from "../components/ui/StatsRow";
 import type { StatCardItem } from "../components/ui/StatsRow";
 import { useApiMutation } from "../hooks/useApiMutation";
 import { useApiResource } from "../hooks/useApiResource";
+import { useAuth } from "../hooks/useAuth";
 import { useDebounce } from "../hooks/useDebounce";
+import { useHighlightParam } from "../hooks/useHighlightParam";
 import { useSemestreFiliereMap } from "../hooks/useSemestreFiliereMap";
 import type {
   Filiere,
@@ -24,23 +27,38 @@ import type {
   ModuleUpdatePayload,
   Semestre,
 } from "../types/ecole";
+import type {
+  Affectation,
+  AssignModuleRequest,
+  Professeur,
+} from "../types/professeur";
 import "./PageShell.css";
 
 const EMPTY_MODULES: readonly Module[] = [];
 const EMPTY_FILIERES: readonly Filiere[] = [];
 const EMPTY_SEMESTRES: Semestre[] = [];
+const EMPTY_PROFESSEURS: readonly Professeur[] = [];
 
 type ModuleMutationVariables =
   | { mode: "create"; payload: ModuleCreatePayload }
   | { mode: "edit"; id: number; payload: ModuleUpdatePayload };
 
 export function ModulesPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ROLE_ADMIN";
+
   const formId = useId();
   const nomInputId = useId();
   const coefficientInputId = useId();
   const semestreSelectId = useId();
+  const professeurSelectId = useId();
+  const assignFormId = useId();
+  const assignProfSelectId = useId();
   const filterFiliereId = useId();
   const filterSemestreId = useId();
+
+  const { highlightedId, focusId, isFocused, context, clearHighlight } =
+    useHighlightParam();
 
   const [searchNom, setSearchNom] = useState("");
   const [selectedFiliereId, setSelectedFiliereId] = useState("");
@@ -54,6 +72,10 @@ export function ModulesPage() {
 
   const allSemestresResource = useApiResource((signal) =>
     semestreApi.getAll(signal),
+  );
+
+  const professeursResource = useApiResource((signal) =>
+    profsApi.getAll(signal),
   );
 
   const filteredSemestresResource = useApiResource(
@@ -83,19 +105,35 @@ export function ModulesPage() {
     if (query === "") {
       return items;
     }
-    return items.filter((item) => item.nom.toLowerCase().includes(query));
+    return items.filter(
+      (item) =>
+        item.nom.toLowerCase().includes(query) ||
+        (item.professeurNomComplet?.toLowerCase().includes(query) ?? false),
+    );
   }, [data, debouncedNom]);
+
+  const displayedModules = useMemo(
+    () =>
+      focusId !== null
+        ? filteredModules.filter((item) => item.id === focusId)
+        : filteredModules,
+    [filteredModules, focusId],
+  );
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Module | null>(null);
   const [nom, setNom] = useState("");
   const [coefficient, setCoefficient] = useState("");
   const [semestreId, setSemestreId] = useState("");
+  const [professeurId, setProfesseurId] = useState("");
 
   const [deletingItem, setDeletingItem] = useState<Module | null>(null);
+  const [assigningModule, setAssigningModule] = useState<Module | null>(null);
+  const [assignProfesseurId, setAssignProfesseurId] = useState("");
 
   const filieres = filieresResource.data ?? EMPTY_FILIERES;
   const allSemestres = allSemestresResource.data ?? EMPTY_SEMESTRES;
+  const professeurs = professeursResource.data ?? EMPTY_PROFESSEURS;
   const semestreFiliereMap = semestreFiliereResource.data;
   const filterSemestres =
     selectedFiliereId !== ""
@@ -217,14 +255,40 @@ export function ModulesPage() {
     isRelationLoading,
   ]);
 
+  const highlightMessage = useMemo(() => {
+    if (highlightedId === null) {
+      return undefined;
+    }
+    const highlightedModule = data?.find((item) => item.id === highlightedId);
+    if (!highlightedModule) {
+      return undefined;
+    }
+    const semestre = semestreByModuleId.get(highlightedModule.id);
+    const filiere = semestre
+      ? semestreFiliereMap?.get(semestre.id)
+      : undefined;
+    return (
+      [
+        context.filiere,
+        context.semestre,
+        highlightedModule.nom,
+        semestre?.nom,
+        filiere?.nom,
+      ]
+        .filter(Boolean)
+        .join(" → ") || undefined
+    );
+  }, [
+    highlightedId,
+    data,
+    semestreByModuleId,
+    semestreFiliereMap,
+    context.filiere,
+    context.semestre,
+  ]);
+
   const columns = useMemo<readonly DataTableColumn<Module>[]>(
     () => [
-      {
-        key: "id",
-        header: "ID",
-        render: (item) => item.id,
-        align: "end",
-      },
       {
         key: "nom",
         header: "Nom",
@@ -270,13 +334,46 @@ export function ModulesPage() {
         },
       },
       {
+        key: "professeur",
+        header: "Professeur assigné",
+        render: (item) => {
+          if (item.professeurId == null) {
+            if (item.professeurNomComplet) {
+              return (
+                <span className="module-prof-cell__name">
+                  {item.professeurNomComplet}
+                </span>
+              );
+            }
+            return (
+              <span className="page-shell__relation-empty">Non assigné</span>
+            );
+          }
+          const matchedProf = professeurs.find(
+            (p) => p.id === item.professeurId,
+          );
+          const displayName =
+            item.professeurNomComplet ??
+            matchedProf?.nomComplet ??
+            "Professeur assigné";
+          return (
+            <Link
+              to={`/professeurs?focusId=${item.professeurId}`}
+              className="page-shell__relation-link"
+            >
+              {displayName}
+            </Link>
+          );
+        },
+      },
+      {
         key: "coefficient",
         header: "Coefficient",
         render: (item) => item.coefficient,
-        align: "end",
+        align: "center",
       },
     ],
-    [semestreByModuleId, semestreFiliereMap],
+    [semestreByModuleId, semestreFiliereMap, professeurs],
   );
 
   const handleFiliereFilterChange = useCallback((nextFiliereId: string) => {
@@ -339,6 +436,23 @@ export function ModulesPage() {
         setEditingItem(null);
         refetch();
         allSemestresResource.refetch();
+        professeursResource.refetch();
+        if (selectedFiliereId !== "") {
+          filteredSemestresResource.refetch();
+        }
+      },
+    },
+  );
+
+  const assignMutation = useApiMutation<Affectation, AssignModuleRequest>(
+    (payload) => profsApi.assignProfesseur(payload),
+    {
+      onSuccess: () => {
+        setAssigningModule(null);
+        setAssignProfesseurId("");
+        refetch();
+        allSemestresResource.refetch();
+        professeursResource.refetch();
         if (selectedFiliereId !== "") {
           filteredSemestresResource.refetch();
         }
@@ -353,6 +467,7 @@ export function ModulesPage() {
         setDeletingItem(null);
         refetch();
         allSemestresResource.refetch();
+        professeursResource.refetch();
         if (selectedFiliereId !== "") {
           filteredSemestresResource.refetch();
         }
@@ -361,20 +476,24 @@ export function ModulesPage() {
   );
 
   const openCreateModal = () => {
+    if (!isAdmin) return;
     saveMutation.resetError();
     setEditingItem(null);
     setNom("");
     setCoefficient("");
     setSemestreId(selectedSemestreId);
+    setProfesseurId("");
     setIsFormOpen(true);
   };
 
   const openEditModal = (item: Module) => {
+    if (!isAdmin) return;
     saveMutation.resetError();
     setEditingItem(item);
     setNom(item.nom);
     setCoefficient(String(item.coefficient));
     setSemestreId("");
+    setProfesseurId(item.professeurId != null ? String(item.professeurId) : "");
     setIsFormOpen(true);
   };
 
@@ -386,7 +505,25 @@ export function ModulesPage() {
     }
   };
 
+  const openAssignModal = (item: Module) => {
+    if (!isAdmin) return;
+    assignMutation.resetError();
+    setAssigningModule(item);
+    setAssignProfesseurId(
+      item.professeurId != null ? String(item.professeurId) : "",
+    );
+  };
+
+  const closeAssignModal = () => {
+    if (!assignMutation.isSubmitting) {
+      setAssigningModule(null);
+      setAssignProfesseurId("");
+      assignMutation.resetError();
+    }
+  };
+
   const openDeleteDialog = (item: Module) => {
+    if (!isAdmin) return;
     deleteMutation.resetError();
     setDeletingItem(item);
   };
@@ -400,8 +537,11 @@ export function ModulesPage() {
 
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!isAdmin) return;
     const cleanNom = nom.trim();
     const parsedCoefficient = Number(coefficient);
+    const resolvedProfesseurId =
+      professeurId !== "" ? Number(professeurId) : null;
 
     if (editingItem !== null) {
       const payload: ModuleUpdatePayload =
@@ -410,10 +550,12 @@ export function ModulesPage() {
               nom: cleanNom,
               coefficient: parsedCoefficient,
               semestre: { id: Number(semestreId) },
+              professeurId: resolvedProfesseurId,
             }
           : {
               nom: cleanNom,
               coefficient: parsedCoefficient,
+              professeurId: resolvedProfesseurId,
             };
       void saveMutation.mutate({
         mode: "edit",
@@ -429,11 +571,24 @@ export function ModulesPage() {
         nom: cleanNom,
         coefficient: parsedCoefficient,
         semestre: { id: Number(semestreId) },
+        professeurId: resolvedProfesseurId,
       },
     });
   };
 
+  const handleAssignSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!isAdmin || assigningModule === null || assignProfesseurId === "") {
+      return;
+    }
+    void assignMutation.mutate({
+      professeurId: Number(assignProfesseurId),
+      moduleId: assigningModule.id,
+    });
+  };
+
   const handleConfirmDelete = () => {
+    if (!isAdmin) return;
     if (deletingItem !== null) {
       void deleteMutation.mutate(deletingItem.id);
     }
@@ -450,6 +605,7 @@ export function ModulesPage() {
     allSemestresResource.refetch();
     filieresResource.refetch();
     semestreFiliereResource.refetch();
+    professeursResource.refetch();
     if (selectedFiliereId !== "") {
       filteredSemestresResource.refetch();
     }
@@ -471,13 +627,15 @@ export function ModulesPage() {
             >
               Actualiser
             </button>
-            <button
-              type="button"
-              className="page-shell__action-btn page-shell__action-btn--primary"
-              onClick={openCreateModal}
-            >
-              + Ajouter
-            </button>
+            {isAdmin ? (
+              <button
+                type="button"
+                className="page-shell__action-btn page-shell__action-btn--primary"
+                onClick={openCreateModal}
+              >
+                + Ajouter
+              </button>
+            ) : null}
           </div>
         }
       />
@@ -510,24 +668,60 @@ export function ModulesPage() {
 
         <DataTable
           columns={columns}
-          data={filteredModules}
+          data={displayedModules}
           keyExtractor={(item) => item.id}
           isLoading={isLoading}
           emptyMessage="Aucun module trouvé."
           ariaLabel="Liste des modules"
-          renderActions={(item) => (
-            <RowActionButtons
-              editLabel={`Modifier ${item.nom}`}
-              deleteLabel={`Supprimer ${item.nom}`}
-              onEdit={() => openEditModal(item)}
-              onDelete={() => openDeleteDialog(item)}
-            />
-          )}
+          highlightedKey={highlightedId}
+          onClearHighlight={clearHighlight}
+          clearHighlightLabel={
+            isFocused ? "Réafficher toute la liste" : undefined
+          }
+          highlightMessage={highlightMessage}
+          renderActions={
+            isAdmin
+              ? (item) => (
+                  <>
+                    <button
+                      type="button"
+                      className="page-shell__icon-btn"
+                      aria-label={`Assigner un professeur à ${item.nom}`}
+                      title={`Assigner un professeur à ${item.nom}`}
+                      onClick={() => openAssignModal(item)}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <line x1="19" x2="19" y1="8" y2="14" />
+                        <line x1="22" x2="16" y1="11" y2="11" />
+                      </svg>
+                    </button>
+                    <RowActionButtons
+                      editLabel={`Modifier ${item.nom}`}
+                      deleteLabel={`Supprimer ${item.nom}`}
+                      onEdit={() => openEditModal(item)}
+                      onDelete={() => openDeleteDialog(item)}
+                    />
+                  </>
+                )
+              : undefined
+          }
         />
       </div>
 
-      <Modal
-        isOpen={isFormOpen}
+      {isAdmin ? (
+        <>
+          <Modal
+            isOpen={isFormOpen}
         onClose={closeFormModal}
         title={editingItem !== null ? "Modifier le module" : "Nouveau module"}
         closeOnBackdropClick={!saveMutation.isSubmitting}
@@ -626,22 +820,119 @@ export function ModulesPage() {
               </p>
             ) : null}
           </div>
+
+          <div className="form-field">
+            <label htmlFor={professeurSelectId} className="form-label">
+              Professeur assigné (optionnel)
+            </label>
+            <select
+              id={professeurSelectId}
+              className="form-select"
+              value={professeurId}
+              onChange={(e) => setProfesseurId(e.target.value)}
+              disabled={
+                saveMutation.isSubmitting || professeursResource.isLoading
+              }
+            >
+              <option value="">Aucun professeur assigné</option>
+              {professeurId !== "" &&
+              !professeurs.some((p) => String(p.id) === professeurId) ? (
+                <option value={professeurId}>
+                  {editingItem?.professeurNomComplet ??
+                    "Professeur actuellement assigné"}
+                </option>
+              ) : null}
+              {professeurs.map((prof) => (
+                <option key={prof.id} value={String(prof.id)}>
+                  {prof.nomComplet}
+                </option>
+              ))}
+            </select>
+          </div>
         </form>
       </Modal>
 
-      <ConfirmDialog
-        isOpen={deletingItem !== null}
-        onClose={closeDeleteDialog}
-        onConfirm={handleConfirmDelete}
-        title="Supprimer le module"
-        message={
-          deletingItem !== null
-            ? `Voulez-vous vraiment supprimer le module « ${deletingItem.nom} » ?`
-            : ""
-        }
-        isSubmitting={deleteMutation.isSubmitting}
-        error={deleteMutation.error}
-      />
+          <ConfirmDialog
+            isOpen={deletingItem !== null}
+            onClose={closeDeleteDialog}
+            onConfirm={handleConfirmDelete}
+            title="Supprimer le module"
+            message={
+              deletingItem !== null
+                ? `Voulez-vous vraiment supprimer le module « ${deletingItem.nom} » ?`
+                : ""
+            }
+            isSubmitting={deleteMutation.isSubmitting}
+            error={deleteMutation.error}
+          />
+
+          <Modal
+            isOpen={assigningModule !== null}
+            onClose={closeAssignModal}
+            title={
+              assigningModule !== null
+                ? `Assigner un professeur — ${assigningModule.nom}`
+                : "Assigner un professeur"
+            }
+            closeOnBackdropClick={!assignMutation.isSubmitting}
+            footer={
+              <>
+                <button
+                  type="button"
+                  className="page-shell__action-btn"
+                  onClick={closeAssignModal}
+                  disabled={assignMutation.isSubmitting}
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  form={assignFormId}
+                  className="page-shell__action-btn page-shell__action-btn--primary"
+                  disabled={
+                    assignMutation.isSubmitting || assignProfesseurId === ""
+                  }
+                >
+                  {assignMutation.isSubmitting ? "Assignation…" : "Assigner"}
+                </button>
+              </>
+            }
+          >
+            <form
+              id={assignFormId}
+              className="crud-form"
+              onSubmit={handleAssignSubmit}
+            >
+              {assignMutation.error !== null ? (
+                <ErrorBanner error={assignMutation.error} />
+              ) : null}
+
+              <div className="form-field">
+                <label htmlFor={assignProfSelectId} className="form-label">
+                  Professeur
+                </label>
+                <select
+                  id={assignProfSelectId}
+                  className="form-select"
+                  value={assignProfesseurId}
+                  onChange={(e) => setAssignProfesseurId(e.target.value)}
+                  required
+                  disabled={
+                    assignMutation.isSubmitting || professeursResource.isLoading
+                  }
+                >
+                  <option value="">Sélectionner un professeur…</option>
+                  {professeurs.map((prof) => (
+                    <option key={prof.id} value={String(prof.id)}>
+                      {prof.nomComplet}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </form>
+          </Modal>
+        </>
+      ) : null}
     </section>
   );
 }

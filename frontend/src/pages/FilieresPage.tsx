@@ -1,10 +1,17 @@
 import { useId, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { accreditationApi, filiereApi } from "../api/ecoleApi";
+import {
+  accreditationApi,
+  filiereApi,
+  moduleApi,
+} from "../api/ecoleApi";
+import { profsApi } from "../api/profsApi";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { DataTable } from "../components/ui/DataTable";
 import type { DataTableColumn } from "../components/ui/DataTable";
+import { EntityRecapModal } from "../components/ui/EntityRecapModal";
+import type { ProfesseurRecapItem } from "../components/ui/EntityRecapModal";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { FilterBar } from "../components/ui/FilterBar";
 import type { FilterSelectConfig } from "../components/ui/FilterBar";
@@ -17,16 +24,30 @@ import { useApiMutation } from "../hooks/useApiMutation";
 import { useApiResource } from "../hooks/useApiResource";
 import { useDebounce } from "../hooks/useDebounce";
 import { useHighlightParam } from "../hooks/useHighlightParam";
+import { useFiliereSemestresMap } from "../hooks/useSemestreFiliereMap";
 import type {
   Accreditation,
   Filiere,
   FiliereCreatePayload,
   FiliereUpdatePayload,
+  Module,
+  Semestre,
 } from "../types/ecole";
+import type { Professeur } from "../types/professeur";
+import { formatCountLabel } from "../utils/formatCount";
 import "./PageShell.css";
 
 const EMPTY_FILIERES: readonly Filiere[] = [];
 const EMPTY_ACCREDITATIONS: readonly Accreditation[] = [];
+const EMPTY_SEMESTRES: readonly Semestre[] = [];
+const EMPTY_MODULES: readonly Module[] = [];
+const EMPTY_PROFESSEURS: readonly Professeur[] = [];
+const EMPTY_PROFESSEUR_RECAPS: readonly ProfesseurRecapItem[] = [];
+
+type FiliereRecapState = {
+  filiere: Filiere;
+  kind: "semestres" | "modules" | "professeurs";
+} | null;
 
 type FiliereMutationVariables =
   | { mode: "create"; payload: FiliereCreatePayload }
@@ -38,7 +59,8 @@ export function FilieresPage() {
   const accreditationSelectId = useId();
   const filterAccreditationId = useId();
 
-  const { highlightedId, context, clearHighlight } = useHighlightParam();
+  const { highlightedId, focusId, isFocused, context, clearHighlight } =
+    useHighlightParam();
 
   const [searchNom, setSearchNom] = useState("");
   const [selectedAccreditationId, setSelectedAccreditationId] = useState("");
@@ -47,6 +69,25 @@ export function FilieresPage() {
 
   const accreditationsResource = useApiResource((signal) =>
     accreditationApi.getAll(signal),
+  );
+
+  const allFilieres = useMemo<readonly Filiere[] | null>(() => {
+    if (!accreditationsResource.data) {
+      return null;
+    }
+    const map = new Map<number, Filiere>();
+    for (const acc of accreditationsResource.data) {
+      for (const filiere of acc.filieres) {
+        map.set(filiere.id, filiere);
+      }
+    }
+    return Array.from(map.values());
+  }, [accreditationsResource.data]);
+
+  const semestresByFiliereResource = useFiliereSemestresMap(allFilieres);
+  const modulesResource = useApiResource((signal) => moduleApi.getAll(signal));
+  const professeursResource = useApiResource((signal) =>
+    profsApi.getAll(signal),
   );
 
   const { data, isLoading, error, refetch } = useApiResource(
@@ -82,10 +123,19 @@ export function FilieresPage() {
   const [accreditationId, setAccreditationId] = useState("");
 
   const [deletingItem, setDeletingItem] = useState<Filiere | null>(null);
+  const [recapState, setRecapState] = useState<FiliereRecapState>(null);
 
   const items = data ?? EMPTY_FILIERES;
+  const displayedItems = useMemo(
+    () =>
+      focusId !== null ? items.filter((item) => item.id === focusId) : items,
+    [items, focusId],
+  );
   const accreditations = accreditationsResource.data ?? EMPTY_ACCREDITATIONS;
   const isAccLoading = accreditationsResource.isLoading;
+  const semestresByFiliereMap = semestresByFiliereResource.data;
+  const allModules = modulesResource.data ?? EMPTY_MODULES;
+  const allProfesseurs = professeursResource.data ?? EMPTY_PROFESSEURS;
 
   const accreditationByFiliereId = useMemo(() => {
     const map = new Map<number, Accreditation>();
@@ -96,6 +146,95 @@ export function FilieresPage() {
     }
     return map;
   }, [accreditations]);
+
+  const semestreToFiliereId = useMemo(() => {
+    const map = new Map<number, number>();
+    if (!semestresByFiliereMap) {
+      return map;
+    }
+    for (const [filiereId, semestres] of semestresByFiliereMap.entries()) {
+      for (const sem of semestres) {
+        map.set(sem.id, filiereId);
+      }
+    }
+    return map;
+  }, [semestresByFiliereMap]);
+
+  const modulesByFiliereId = useMemo(() => {
+    const map = new Map<number, Module[]>();
+    for (const mod of allModules) {
+      const targetFiliereId =
+        mod.filiereId ??
+        (mod.semestreId != null
+          ? semestreToFiliereId.get(mod.semestreId)
+          : undefined);
+      if (targetFiliereId == null) continue;
+      const existing = map.get(targetFiliereId);
+      if (existing) {
+        existing.push(mod);
+      } else {
+        map.set(targetFiliereId, [mod]);
+      }
+    }
+    return map;
+  }, [allModules, semestreToFiliereId]);
+
+  const modulesBySemestreId = useMemo(() => {
+    const map = new Map<number, Module[]>();
+    for (const mod of allModules) {
+      if (mod.semestreId == null) continue;
+      const existing = map.get(mod.semestreId);
+      if (existing) {
+        existing.push(mod);
+      } else {
+        map.set(mod.semestreId, [mod]);
+      }
+    }
+    return map;
+  }, [allModules]);
+
+  const professeurById = useMemo(() => {
+    const map = new Map<number, Professeur>();
+    for (const prof of allProfesseurs) {
+      map.set(prof.id, prof);
+    }
+    return map;
+  }, [allProfesseurs]);
+
+  const professeursByFiliereId = useMemo(() => {
+    const map = new Map<number, ProfesseurRecapItem[]>();
+    for (const [filiereId, mods] of modulesByFiliereId.entries()) {
+      const byProf = new Map<number, Module[]>();
+      for (const mod of mods) {
+        if (mod.professeurId == null) continue;
+        const existing = byProf.get(mod.professeurId);
+        if (existing) {
+          existing.push(mod);
+        } else {
+          byProf.set(mod.professeurId, [mod]);
+        }
+      }
+      const recapList: ProfesseurRecapItem[] = [];
+      for (const [profId, profMods] of byProf.entries()) {
+        const prof = professeurById.get(profId);
+        const firstMod = profMods[0];
+        recapList.push({
+          id: profId,
+          nomComplet:
+            prof?.nomComplet ??
+            firstMod.professeurNomComplet ??
+            "Professeur assigné",
+          email: prof?.email ?? null,
+          typeContrat:
+            prof?.typeContrat ?? firstMod.professeurTypeContrat ?? null,
+          modules: profMods,
+        });
+      }
+      recapList.sort((a, b) => a.nomComplet.localeCompare(b.nomComplet, "fr"));
+      map.set(filiereId, recapList);
+    }
+    return map;
+  }, [modulesByFiliereId, professeurById]);
 
   const statsItems = useMemo<readonly StatCardItem[]>(() => {
     const distinctAccreditations = new Set<number>();
@@ -198,19 +337,15 @@ export function FilieresPage() {
   const columns = useMemo<readonly DataTableColumn<Filiere>[]>(
     () => [
       {
-        key: "id",
-        header: "ID",
-        render: (item) => item.id,
-        align: "end",
-      },
-      {
         key: "nom",
         header: "Nom",
         render: (item) => item.nom,
+        className: "filieres-col--nom",
       },
       {
         key: "accreditation",
         header: "Accréditation",
+        className: "filieres-col--accreditation",
         render: (item) => {
           const acc = accreditationByFiliereId.get(item.id);
           if (!acc) {
@@ -226,8 +361,72 @@ export function FilieresPage() {
           );
         },
       },
+      {
+        key: "semestres",
+        header: "Semestres",
+        render: (item) => {
+          const count = semestresByFiliereMap?.get(item.id)?.length ?? 0;
+          return (
+            <button
+              type="button"
+              className={`table-count-badge${count === 0 ? " table-count-badge--empty" : ""}`}
+              onClick={() => setRecapState({ filiere: item, kind: "semestres" })}
+              aria-label={`Voir les semestres de ${item.nom} (${formatCountLabel(count, "semestre")})`}
+            >
+              {formatCountLabel(count, "semestre")}
+            </button>
+          );
+        },
+        align: "center",
+        className: "filieres-col--count",
+      },
+      {
+        key: "modules",
+        header: "Modules",
+        render: (item) => {
+          const count = modulesByFiliereId.get(item.id)?.length ?? 0;
+          return (
+            <button
+              type="button"
+              className={`table-count-badge${count === 0 ? " table-count-badge--empty" : ""}`}
+              onClick={() => setRecapState({ filiere: item, kind: "modules" })}
+              aria-label={`Voir les modules de ${item.nom} (${formatCountLabel(count, "module")})`}
+            >
+              {formatCountLabel(count, "module")}
+            </button>
+          );
+        },
+        align: "center",
+        className: "filieres-col--count",
+      },
+      {
+        key: "professeurs",
+        header: "Professeurs",
+        render: (item) => {
+          const count = professeursByFiliereId.get(item.id)?.length ?? 0;
+          return (
+            <button
+              type="button"
+              className={`table-count-badge${count === 0 ? " table-count-badge--empty" : ""}`}
+              onClick={() =>
+                setRecapState({ filiere: item, kind: "professeurs" })
+              }
+              aria-label={`Voir les professeurs de ${item.nom} (${formatCountLabel(count, "professeur")})`}
+            >
+              {formatCountLabel(count, "professeur")}
+            </button>
+          );
+        },
+        align: "center",
+        className: "filieres-col--count",
+      },
     ],
-    [accreditationByFiliereId],
+    [
+      accreditationByFiliereId,
+      semestresByFiliereMap,
+      modulesByFiliereId,
+      professeursByFiliereId,
+    ],
   );
 
   const filterSelects = useMemo<readonly FilterSelectConfig[]>(
@@ -264,6 +463,9 @@ export function FilieresPage() {
         setEditingItem(null);
         refetch();
         accreditationsResource.refetch();
+        semestresByFiliereResource.refetch();
+        modulesResource.refetch();
+        professeursResource.refetch();
       },
     },
   );
@@ -275,6 +477,9 @@ export function FilieresPage() {
         setDeletingItem(null);
         refetch();
         accreditationsResource.refetch();
+        semestresByFiliereResource.refetch();
+        modulesResource.refetch();
+        professeursResource.refetch();
       },
     },
   );
@@ -355,7 +560,28 @@ export function FilieresPage() {
   const handleRefresh = () => {
     refetch();
     accreditationsResource.refetch();
+    semestresByFiliereResource.refetch();
+    modulesResource.refetch();
+    professeursResource.refetch();
   };
+
+  const recapAccreditation =
+    recapState !== null
+      ? accreditationByFiliereId.get(recapState.filiere.id)
+      : undefined;
+  const recapSemestres =
+    recapState !== null
+      ? (semestresByFiliereMap?.get(recapState.filiere.id) ?? EMPTY_SEMESTRES)
+      : EMPTY_SEMESTRES;
+  const recapModules =
+    recapState !== null
+      ? (modulesByFiliereId.get(recapState.filiere.id) ?? EMPTY_MODULES)
+      : EMPTY_MODULES;
+  const recapProfesseurs =
+    recapState !== null
+      ? (professeursByFiliereId.get(recapState.filiere.id) ??
+        EMPTY_PROFESSEUR_RECAPS)
+      : EMPTY_PROFESSEUR_RECAPS;
 
   return (
     <section className="page-shell" aria-labelledby="filieres-title">
@@ -388,6 +614,27 @@ export function FilieresPage() {
         <ErrorBanner error={error} onRetry={refetch} />
       ) : null}
 
+      {semestresByFiliereResource.error !== null ? (
+        <ErrorBanner
+          error={semestresByFiliereResource.error}
+          onRetry={semestresByFiliereResource.refetch}
+        />
+      ) : null}
+
+      {modulesResource.error !== null ? (
+        <ErrorBanner
+          error={modulesResource.error}
+          onRetry={modulesResource.refetch}
+        />
+      ) : null}
+
+      {professeursResource.error !== null ? (
+        <ErrorBanner
+          error={professeursResource.error}
+          onRetry={professeursResource.refetch}
+        />
+      ) : null}
+
       <StatsRow
         items={statsItems}
         isLoading={isLoading}
@@ -408,13 +655,16 @@ export function FilieresPage() {
 
         <DataTable
           columns={columns}
-          data={items}
+          data={displayedItems}
           keyExtractor={(item) => item.id}
           isLoading={isLoading}
           emptyMessage="Aucune filière trouvée."
           ariaLabel="Liste des filières"
           highlightedKey={highlightedId}
           onClearHighlight={clearHighlight}
+          clearHighlightLabel={
+            isFocused ? "Réafficher toute la liste" : undefined
+          }
           highlightMessage={highlightMessage}
           renderActions={(item) => (
             <RowActionButtons
@@ -527,6 +777,64 @@ export function FilieresPage() {
         isSubmitting={deleteMutation.isSubmitting}
         error={deleteMutation.error}
       />
+
+      {recapState !== null && recapState.kind === "semestres" ? (
+        <EntityRecapModal
+          isOpen
+          onClose={() => setRecapState(null)}
+          kind="semestres"
+          title={`Semestres — ${recapState.filiere.nom}`}
+          context={{
+            title: recapState.filiere.nom,
+            subtitle: recapAccreditation
+              ? `Accréditation : ${recapAccreditation.nom}`
+              : undefined,
+            badgeText: formatCountLabel(recapSemestres.length, "semestre"),
+          }}
+          items={recapSemestres}
+          modulesBySemestreId={modulesBySemestreId}
+          emptyMessage="Aucun semestre rattaché à cette filière."
+        />
+      ) : null}
+
+      {recapState !== null && recapState.kind === "modules" ? (
+        <EntityRecapModal
+          isOpen
+          onClose={() => setRecapState(null)}
+          kind="modules"
+          title={`Modules — ${recapState.filiere.nom}`}
+          context={{
+            title: recapState.filiere.nom,
+            subtitle: recapAccreditation
+              ? `Accréditation : ${recapAccreditation.nom}`
+              : undefined,
+            badgeText: formatCountLabel(recapModules.length, "module"),
+          }}
+          items={recapModules}
+          showSemestre
+          showFiliere={false}
+          showProfesseur
+          emptyMessage="Aucun module rattaché à cette filière."
+        />
+      ) : null}
+
+      {recapState !== null && recapState.kind === "professeurs" ? (
+        <EntityRecapModal
+          isOpen
+          onClose={() => setRecapState(null)}
+          kind="professeurs"
+          title={`Professeurs — ${recapState.filiere.nom}`}
+          context={{
+            title: recapState.filiere.nom,
+            subtitle: recapAccreditation
+              ? `Accréditation : ${recapAccreditation.nom}`
+              : undefined,
+            badgeText: formatCountLabel(recapProfesseurs.length, "professeur"),
+          }}
+          items={recapProfesseurs}
+          emptyMessage="Aucun professeur assigné dans cette filière."
+        />
+      ) : null}
     </section>
   );
 }

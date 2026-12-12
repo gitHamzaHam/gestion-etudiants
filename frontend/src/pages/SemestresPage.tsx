@@ -1,10 +1,16 @@
 import { useId, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { accreditationApi, filiereApi, semestreApi } from "../api/ecoleApi";
+import {
+  accreditationApi,
+  filiereApi,
+  moduleApi,
+  semestreApi,
+} from "../api/ecoleApi";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { DataTable } from "../components/ui/DataTable";
 import type { DataTableColumn } from "../components/ui/DataTable";
+import { EntityRecapModal } from "../components/ui/EntityRecapModal";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { FilterBar } from "../components/ui/FilterBar";
 import type { FilterSelectConfig } from "../components/ui/FilterBar";
@@ -21,15 +27,18 @@ import { useSemestreFiliereMap } from "../hooks/useSemestreFiliereMap";
 import type {
   Accreditation,
   Filiere,
+  Module,
   Semestre,
   SemestreCreatePayload,
   SemestreUpdatePayload,
 } from "../types/ecole";
+import { formatCountLabel } from "../utils/formatCount";
 import "./PageShell.css";
 
 const EMPTY_SEMESTRES: readonly Semestre[] = [];
 const EMPTY_FILIERES: readonly Filiere[] = [];
 const EMPTY_ACCREDITATIONS: readonly Accreditation[] = [];
+const EMPTY_MODULES: readonly Module[] = [];
 
 type SemestreMutationVariables =
   | { mode: "create"; payload: SemestreCreatePayload }
@@ -41,7 +50,8 @@ export function SemestresPage() {
   const filiereSelectId = useId();
   const filterFiliereId = useId();
 
-  const { highlightedId, context, clearHighlight } = useHighlightParam();
+  const { highlightedId, focusId, isFocused, context, clearHighlight } =
+    useHighlightParam();
 
   const [searchNom, setSearchNom] = useState("");
   const [selectedFiliereId, setSelectedFiliereId] = useState("");
@@ -54,6 +64,7 @@ export function SemestresPage() {
   const accreditationsResource = useApiResource((signal) =>
     accreditationApi.getAll(signal),
   );
+  const modulesResource = useApiResource((signal) => moduleApi.getAll(signal));
   const semestreFiliereResource = useSemestreFiliereMap(filieresResource.data);
 
   const { data, isLoading, error, refetch } = useApiResource(
@@ -87,13 +98,44 @@ export function SemestresPage() {
   const [filiereId, setFiliereId] = useState("");
 
   const [deletingItem, setDeletingItem] = useState<Semestre | null>(null);
+  const [recapSemestre, setRecapSemestre] = useState<Semestre | null>(null);
 
   const items = data ?? EMPTY_SEMESTRES;
+  const displayedItems = useMemo(
+    () =>
+      focusId !== null ? items.filter((item) => item.id === focusId) : items,
+    [items, focusId],
+  );
   const filieres = filieresResource.data ?? EMPTY_FILIERES;
   const accreditations = accreditationsResource.data ?? EMPTY_ACCREDITATIONS;
+  const allModules = modulesResource.data ?? EMPTY_MODULES;
   const semestreFiliereMap = semestreFiliereResource.data;
   const isFiliereMapLoading =
     filieresResource.isLoading || semestreFiliereResource.isLoading;
+
+  const modulesBySemestreId = useMemo(() => {
+    const map = new Map<number, Module[]>();
+    for (const mod of allModules) {
+      if (mod.semestreId == null) continue;
+      const existing = map.get(mod.semestreId);
+      if (existing) {
+        existing.push(mod);
+      } else {
+        map.set(mod.semestreId, [mod]);
+      }
+    }
+    return map;
+  }, [allModules]);
+
+  const recapModules = useMemo(() => {
+    if (recapSemestre === null) {
+      return EMPTY_MODULES;
+    }
+    if (modulesResource.data !== null) {
+      return modulesBySemestreId.get(recapSemestre.id) ?? EMPTY_MODULES;
+    }
+    return recapSemestre.modules;
+  }, [recapSemestre, modulesResource.data, modulesBySemestreId]);
 
   const statsItems = useMemo<readonly StatCardItem[]>(() => {
     const attachedModules = items.reduce(
@@ -220,12 +262,6 @@ export function SemestresPage() {
   const columns = useMemo<readonly DataTableColumn<Semestre>[]>(
     () => [
       {
-        key: "id",
-        header: "ID",
-        render: (item) => item.id,
-        align: "end",
-      },
-      {
         key: "nom",
         header: "Nom",
         render: (item) => item.nom,
@@ -251,11 +287,26 @@ export function SemestresPage() {
       {
         key: "modules",
         header: "Modules",
-        render: (item) => item.modules.length,
+        render: (item) => {
+          const count =
+            modulesResource.data !== null
+              ? (modulesBySemestreId.get(item.id)?.length ?? 0)
+              : item.modules.length;
+          return (
+            <button
+              type="button"
+              className={`table-count-badge${count === 0 ? " table-count-badge--empty" : ""}`}
+              onClick={() => setRecapSemestre(item)}
+              aria-label={`Voir les modules de ${item.nom} (${formatCountLabel(count, "module")})`}
+            >
+              {formatCountLabel(count, "module")}
+            </button>
+          );
+        },
         align: "end",
       },
     ],
-    [semestreFiliereMap],
+    [semestreFiliereMap, modulesResource.data, modulesBySemestreId],
   );
 
   const filterSelects = useMemo<readonly FilterSelectConfig[]>(
@@ -292,6 +343,7 @@ export function SemestresPage() {
         setEditingItem(null);
         refetch();
         semestreFiliereResource.refetch();
+        modulesResource.refetch();
       },
     },
   );
@@ -303,6 +355,7 @@ export function SemestresPage() {
         setDeletingItem(null);
         refetch();
         semestreFiliereResource.refetch();
+        modulesResource.refetch();
       },
     },
   );
@@ -385,7 +438,11 @@ export function SemestresPage() {
     filieresResource.refetch();
     accreditationsResource.refetch();
     semestreFiliereResource.refetch();
+    modulesResource.refetch();
   };
+
+  const recapFiliere =
+    recapSemestre !== null ? semestreFiliereMap?.get(recapSemestre.id) : undefined;
 
   return (
     <section className="page-shell" aria-labelledby="semestres-title">
@@ -418,6 +475,13 @@ export function SemestresPage() {
         <ErrorBanner error={error} onRetry={refetch} />
       ) : null}
 
+      {modulesResource.error !== null ? (
+        <ErrorBanner
+          error={modulesResource.error}
+          onRetry={modulesResource.refetch}
+        />
+      ) : null}
+
       <StatsRow
         items={statsItems}
         isLoading={isLoading}
@@ -438,13 +502,16 @@ export function SemestresPage() {
 
         <DataTable
           columns={columns}
-          data={items}
+          data={displayedItems}
           keyExtractor={(item) => item.id}
           isLoading={isLoading}
           emptyMessage="Aucun semestre trouvé."
           ariaLabel="Liste des semestres"
           highlightedKey={highlightedId}
           onClearHighlight={clearHighlight}
+          clearHighlightLabel={
+            isFocused ? "Réafficher toute la liste" : undefined
+          }
           highlightMessage={highlightMessage}
           renderActions={(item) => (
             <RowActionButtons
@@ -561,6 +628,33 @@ export function SemestresPage() {
         }
         isSubmitting={deleteMutation.isSubmitting}
         error={deleteMutation.error}
+      />
+
+      <EntityRecapModal
+        isOpen={recapSemestre !== null}
+        onClose={() => setRecapSemestre(null)}
+        kind="modules"
+        title={
+          recapSemestre !== null
+            ? `Modules — ${recapSemestre.nom}`
+            : "Modules"
+        }
+        context={
+          recapSemestre !== null
+            ? {
+                title: recapSemestre.nom,
+                subtitle: recapFiliere
+                  ? `Filière : ${recapFiliere.nom}`
+                  : undefined,
+                badgeText: formatCountLabel(recapModules.length, "module"),
+              }
+            : undefined
+        }
+        items={recapModules}
+        showSemestre={false}
+        showFiliere={false}
+        showProfesseur
+        emptyMessage="Aucun module assigné à ce semestre."
       />
     </section>
   );

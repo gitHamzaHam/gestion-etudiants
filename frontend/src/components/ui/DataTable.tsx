@@ -92,6 +92,25 @@ export function DataTable<T>({
     });
   }, [normalizedHighlightKey, highlightedIndex, visibleCount]);
 
+  const highlightBar = hasHighlight ? (
+    <div className="data-table__highlight-bar" role="status">
+      <span>
+        {highlightedIndex >= 0
+          ? (highlightMessage ?? "Élément sélectionné.")
+          : "Élément sélectionné introuvable dans la liste actuelle."}
+      </span>
+      {onClearHighlight ? (
+        <button
+          type="button"
+          className="data-table__highlight-clear"
+          onClick={onClearHighlight}
+        >
+          {clearHighlightLabel}
+        </button>
+      ) : null}
+    </div>
+  ) : null;
+
   if (isLoading && data.length === 0) {
     return (
       <div className="data-table__status" role="status">
@@ -102,33 +121,18 @@ export function DataTable<T>({
 
   if (!isLoading && data.length === 0) {
     return (
-      <div className="data-table__status" role="status">
-        {emptyMessage}
+      <div className="data-table-container">
+        {highlightBar}
+        <div className="data-table__status" role="status">
+          {emptyMessage}
+        </div>
       </div>
     );
   }
 
   return (
     <div className="data-table-container">
-      {hasHighlight ? (
-        <div className="data-table__highlight-bar" role="status">
-          <span>
-            {highlightedIndex >= 0
-              ? (highlightMessage ??
-                `Élément #${normalizedHighlightKey} sélectionné.`)
-              : `Élément #${normalizedHighlightKey} introuvable dans la liste actuelle.`}
-          </span>
-          {onClearHighlight ? (
-            <button
-              type="button"
-              className="data-table__highlight-clear"
-              onClick={onClearHighlight}
-            >
-              {clearHighlightLabel}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+      {highlightBar}
       <div
         className="table-wrapper"
         tabIndex={0}
