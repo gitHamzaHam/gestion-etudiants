@@ -3,8 +3,8 @@ package projet.isga.gestions_etudiants.services;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import projet.isga.gestions_etudiants.entities.Semestre;
-import projet.isga.gestions_etudiants.exceptions.ConflictException;
-import projet.isga.gestions_etudiants.exceptions.ResourceNotFoundException;
+import com.ecole.common.exception.ConflictException;
+import com.ecole.common.exception.ResourceNotFoundException;
 import projet.isga.gestions_etudiants.repositories.FiliereRepository;
 import projet.isga.gestions_etudiants.repositories.SemestreRepository;
 

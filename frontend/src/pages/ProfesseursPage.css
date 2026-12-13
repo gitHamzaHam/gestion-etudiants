@@ -1,0 +1,332 @@
+.professeurs-name-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent-strong);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.professeurs-name-btn:hover {
+  color: var(--accent-primary-hover);
+}
+
+.professeurs-field-error {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--status-error-text);
+}
+
+.professeurs-input--invalid {
+  border-color: var(--status-error-border);
+}
+
+.parcours-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.parcours-modal__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--bg-page);
+}
+
+.parcours-modal__summary-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+}
+
+.parcours-modal__prof-name {
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.parcours-modal__prof-meta {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.parcours-modal__status,
+.parcours-modal__empty {
+  padding: 1.5rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-strong);
+  background-color: var(--bg-page);
+  color: var(--text-muted);
+  text-align: center;
+  font-size: 0.9375rem;
+}
+
+.parcours-assign {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--bg-page);
+}
+
+.parcours-assign__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.parcours-assign__controls .form-select {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+.parcours-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.parcours-tree__accreditation {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-border);
+  background-color: var(--bg-page);
+}
+
+.parcours-tree__acc-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.parcours-tree__acc-desc {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.parcours-tree__dates {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.parcours-tree__node-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.9375rem;
+  color: var(--text-primary);
+}
+
+.parcours-tree__node-btn {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  margin: -0.25rem 0 -0.25rem -0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.parcours-tree__node-btn:hover,
+.parcours-tree__node-btn:focus-visible {
+  background-color: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-strong);
+}
+
+.parcours-tree__tag {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.parcours-tree__children {
+  list-style: none;
+  margin: 0;
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.parcours-tree__filiere,
+.parcours-tree__semestre {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.parcours-tree__modules {
+  list-style: none;
+  margin: 0;
+  padding-inline-start: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.parcours-tree__module {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg-surface);
+}
+
+.parcours-tree__module--clickable {
+  padding: 0;
+  overflow: hidden;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.parcours-tree__module--clickable:hover,
+.parcours-tree__module--clickable:focus-within {
+  background-color: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.parcours-tree__module-btn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  inline-size: 100%;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.parcours-tree__module-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: color 150ms ease;
+}
+
+.parcours-tree__module-btn:hover .parcours-tree__module-name,
+.parcours-tree__module-btn:focus-visible .parcours-tree__module-name {
+  color: var(--accent-strong);
+}
+
+.parcours-tree__module-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.parcours-tree__pill {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-page);
+  color: var(--text-secondary);
+}
+
+.parcours-tree__pill--accent {
+  border-color: var(--accent-border);
+  background-color: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.parcours-tree__chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition:
+    transform 150ms ease,
+    color 150ms ease;
+}
+
+.parcours-tree__node-btn:hover .parcours-tree__chevron,
+.parcours-tree__node-btn:focus-visible .parcours-tree__chevron,
+.parcours-tree__module-btn:hover .parcours-tree__chevron,
+.parcours-tree__module-btn:focus-visible .parcours-tree__chevron {
+  color: var(--accent-strong);
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parcours-tree__node-btn,
+  .parcours-tree__module--clickable,
+  .parcours-tree__module-name,
+  .parcours-tree__chevron {
+    transition: none;
+  }
+
+  .parcours-tree__node-btn:hover .parcours-tree__chevron,
+  .parcours-tree__node-btn:focus-visible .parcours-tree__chevron,
+  .parcours-tree__module-btn:hover .parcours-tree__chevron,
+  .parcours-tree__module-btn:focus-visible .parcours-tree__chevron {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .parcours-modal__summary,
+  .parcours-assign,
+  .parcours-tree__accreditation,
+  .parcours-tree__module,
+  .parcours-tree__pill {
+    border: 1px solid CanvasText;
+  }
+
+  .parcours-tree__node-btn:hover,
+  .parcours-tree__node-btn:focus-visible,
+  .parcours-tree__module--clickable:hover,
+  .parcours-tree__module--clickable:focus-within {
+    border-color: Highlight;
+  }
+
+  .professeurs-name-btn {
+    color: LinkText;
+  }
+}

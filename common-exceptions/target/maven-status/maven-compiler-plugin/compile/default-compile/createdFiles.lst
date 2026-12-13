@@ -1,0 +1,8 @@
+com\ecole\common\exception\GlobalExceptionHandler.class
+com\ecole\common\exception\UnauthorizedException.class
+com\ecole\common\exception\ConflictException.class
+com\ecole\common\exception\BadRequestException.class
+com\ecole\common\exception\DataIntegrityExceptionHandler.class
+com\ecole\common\exception\ResourceNotFoundException.class
+com\ecole\common\exception\SecurityExceptionHandler.class
+com\ecole\common\exception\ForbiddenException.class

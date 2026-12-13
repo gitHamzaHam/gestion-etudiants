@@ -1,8 +1,12 @@
 package projet.isga.gestions_etudiants.controllers;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import projet.isga.gestions_etudiants.dtos.AccreditationCascadeRequest;
+import projet.isga.gestions_etudiants.dtos.AccreditationCascadeResponse;
+import projet.isga.gestions_etudiants.dtos.ExistsResponse;
 import projet.isga.gestions_etudiants.entities.Accreditation;
 import projet.isga.gestions_etudiants.services.IAccreditationService;
 
@@ -37,6 +41,12 @@ public class AccreditationController {
         return ResponseEntity.ok(accreditationService.trouverParNom(nom));
     }
 
+    /** 200 OK | 400 Bad Request si "nom" est absent */
+    @GetMapping("/exists")
+    public ResponseEntity<ExistsResponse> existsByNom(@RequestParam String nom) {
+        return ResponseEntity.ok(new ExistsResponse(accreditationService.existsByNom(nom)));
+    }
+
     /** 201 Created + Location | 400 Bad Request | 409 Conflict (nom déjà utilisé) */
     @PostMapping
     public ResponseEntity<Accreditation> createAccreditation(@RequestBody Accreditation accreditation) {
@@ -44,6 +54,18 @@ public class AccreditationController {
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(creee.getId()).toUri();
         return ResponseEntity.created(location).body(creee);
+    }
+
+    /** 201 Created + Location | 400 Bad Request | 409 Conflict */
+    @PostMapping("/cascade")
+    public ResponseEntity<AccreditationCascadeResponse> createAccreditationCascade(
+            @Valid @RequestBody AccreditationCascadeRequest request) {
+        AccreditationCascadeResponse created = accreditationService.createCascade(request);
+        URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/api/accreditations/{id}")
+                .buildAndExpand(created.id())
+                .toUri();
+        return ResponseEntity.created(location).body(created);
     }
 
     /** 200 OK | 400 Bad Request | 404 Not Found | 409 Conflict */

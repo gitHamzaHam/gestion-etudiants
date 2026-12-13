@@ -15,12 +15,12 @@ public interface IService<T, ID> {
 
     List<T> listerTout();
 
-    /** @throws projet.isga.gestions_etudiants.exceptions.ResourceNotFoundException si l'ID n'existe pas (404). */
+    /** @throws com.ecole.common.exception.ResourceNotFoundException si l'ID n'existe pas (404). */
     T trouverParId(ID id);
 
-    /** @throws projet.isga.gestions_etudiants.exceptions.ResourceNotFoundException si l'ID n'existe pas (404). */
+    /** @throws com.ecole.common.exception.ResourceNotFoundException si l'ID n'existe pas (404). */
     T modifier(ID id, T entity);
 
-    /** @throws projet.isga.gestions_etudiants.exceptions.ResourceNotFoundException si l'ID n'existe pas (404). */
+    /** @throws com.ecole.common.exception.ResourceNotFoundException si l'ID n'existe pas (404). */
     void supprimer(ID id);
 }

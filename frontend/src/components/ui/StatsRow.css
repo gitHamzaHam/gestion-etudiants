@@ -1,0 +1,108 @@
+.stats-row {
+  container-type: inline-size;
+}
+
+.stats-row__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.stats-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.875rem;
+  padding: 1rem 1.125rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.stats-card--accent {
+  border-color: var(--accent-border);
+  background-color: var(--bg-surface);
+}
+
+.stats-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.stats-card__label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.stats-card__value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-card--accent .stats-card__value {
+  color: var(--accent-strong);
+}
+
+.stats-row[aria-busy="true"] .stats-card__value {
+  opacity: 0.65;
+}
+
+.stats-card__hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.stats-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--bg-surface);
+  color: var(--text-muted);
+}
+
+.stats-card--accent .stats-card__icon {
+  background-color: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-strong);
+}
+
+@container (width < 600px) {
+  .stats-row__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .stats-row__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .stats-card {
+    border-color: CanvasText;
+  }
+
+  .stats-card--accent {
+    border: 2px solid Highlight;
+  }
+
+  .stats-card__icon {
+    border-color: CanvasText;
+    color: CanvasText;
+  }
+}

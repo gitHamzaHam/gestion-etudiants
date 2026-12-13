@@ -1,9 +1,11 @@
 package projet.isga.gestions_etudiants.controllers;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-import projet.isga.gestions_etudiants.entities.Module;
+import projet.isga.gestions_etudiants.dtos.ModuleRequestDTO;
+import projet.isga.gestions_etudiants.dtos.ModuleResponseDTO;
 import projet.isga.gestions_etudiants.services.IModuleService;
 
 import java.net.URI;
@@ -21,41 +23,57 @@ public class ModuleController {
 
     /** 200 OK */
     @GetMapping
-    public ResponseEntity<List<Module>> getAllModules() {
-        return ResponseEntity.ok(service.listerTout());
+    public ResponseEntity<List<ModuleResponseDTO>> getAllModules() {
+        return ResponseEntity.ok(service.listerToutEnrichi());
     }
 
     /** 200 OK | 404 Not Found */
     @GetMapping("/{id}")
-    public ResponseEntity<Module> getModuleById(@PathVariable Long id) {
-        return ResponseEntity.ok(service.trouverParId(id));
+    public ResponseEntity<ModuleResponseDTO> getModuleById(@PathVariable Long id) {
+        return ResponseEntity.ok(service.trouverParIdEnrichi(id));
+    }
+
+    /** 200 OK */
+    @GetMapping("/recherche")
+    public ResponseEntity<List<ModuleResponseDTO>> searchModules(
+            @RequestParam(required = false) String nom,
+            @RequestParam(required = false) Long semestreId) {
+        return ResponseEntity.ok(service.rechercherEnrichi(nom, semestreId));
     }
 
     /** 200 OK (liste éventuellement vide) | 404 Not Found (semestre inexistant) */
     @GetMapping("/semestre/{semestreId}")
-    public ResponseEntity<List<Module>> getModulesBySemestre(@PathVariable Long semestreId) {
-        return ResponseEntity.ok(service.trouverParSemestre(semestreId));
+    public ResponseEntity<List<ModuleResponseDTO>> getModulesBySemestre(@PathVariable Long semestreId) {
+        return ResponseEntity.ok(service.trouverParSemestreEnrichi(semestreId));
     }
 
     /** 200 OK (liste éventuellement vide) | 404 Not Found (filière inexistante) */
     @GetMapping("/filiere/{filiereId}")
-    public ResponseEntity<List<Module>> getModulesByFiliere(@PathVariable Long filiereId) {
-        return ResponseEntity.ok(service.trouverParFiliere(filiereId));
+    public ResponseEntity<List<ModuleResponseDTO>> getModulesByFiliere(@PathVariable Long filiereId) {
+        return ResponseEntity.ok(service.trouverParFiliereEnrichi(filiereId));
     }
 
-    /** 201 Created + Location | 400 Bad Request | 404 Not Found (semestre inexistant) | 409 Conflict */
+    /** 200 OK */
+    @PostMapping("/by-ids")
+    public ResponseEntity<List<ModuleResponseDTO>> getModulesByIds(@RequestBody(required = false) List<Long> ids) {
+        return ResponseEntity.ok(service.trouverParIdsPourParcours(ids));
+    }
+
+    /** 201 Created + Location | 400 Bad Request | 404 Not Found | 409 Conflict */
     @PostMapping
-    public ResponseEntity<Module> createModule(@RequestBody Module module) {
-        Module cree = service.ajouter(module);
+    public ResponseEntity<ModuleResponseDTO> createModule(@Valid @RequestBody ModuleRequestDTO request) {
+        ModuleResponseDTO cree = service.creer(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
-                .path("/{id}").buildAndExpand(cree.getId()).toUri();
+                .path("/{id}").buildAndExpand(cree.id()).toUri();
         return ResponseEntity.created(location).body(cree);
     }
 
     /** 200 OK | 400 Bad Request | 404 Not Found | 409 Conflict */
     @PutMapping("/{id}")
-    public ResponseEntity<Module> updateModule(@PathVariable Long id, @RequestBody Module module) {
-        return ResponseEntity.ok(service.modifier(id, module));
+    public ResponseEntity<ModuleResponseDTO> updateModule(
+            @PathVariable Long id,
+            @Valid @RequestBody ModuleRequestDTO request) {
+        return ResponseEntity.ok(service.modifier(id, request));
     }
 
     /** 204 No Content | 404 Not Found */

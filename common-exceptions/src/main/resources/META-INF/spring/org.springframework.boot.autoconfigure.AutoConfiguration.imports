@@ -1,0 +1,3 @@
+com.ecole.common.exception.GlobalExceptionHandler
+com.ecole.common.exception.DataIntegrityExceptionHandler
+com.ecole.common.exception.SecurityExceptionHandler

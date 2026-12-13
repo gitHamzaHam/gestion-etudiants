@@ -1,0 +1,45 @@
+.contrat-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.1875rem 0.625rem;
+  border-radius: 9999px;
+  border: 1px solid var(--status-loading-border);
+  background-color: var(--status-loading-bg);
+  color: var(--status-loading-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.contrat-badge--sm {
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+}
+
+.contrat-badge--permanent {
+  border-color: var(--status-success-border);
+  background-color: var(--status-success-bg);
+  color: var(--status-success-text);
+}
+
+.contrat-badge--temporaire {
+  border-color: var(--accent-border);
+  background-color: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.contrat-badge--neutral {
+  border-color: var(--status-loading-border);
+  background-color: var(--status-loading-bg);
+  color: var(--status-loading-text);
+}
+
+@media (forced-colors: active) {
+  .contrat-badge {
+    border: 1px solid CanvasText;
+    background-color: Canvas;
+    color: CanvasText;
+  }
+}
