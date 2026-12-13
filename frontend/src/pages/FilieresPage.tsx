@@ -7,9 +7,9 @@ import {
   moduleApi,
 } from "../api/ecoleApi";
 import { profsApi } from "../api/profsApi";
+import { EntityCard, EntityCardGrid } from "../components/EntityCard";
+import type { EntityCardCounterItem } from "../components/EntityCard";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
-import { DataTable } from "../components/ui/DataTable";
-import type { DataTableColumn } from "../components/ui/DataTable";
 import { EntityRecapModal } from "../components/ui/EntityRecapModal";
 import type { ProfesseurRecapItem } from "../components/ui/EntityRecapModal";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
@@ -22,6 +22,7 @@ import { StatsRow } from "../components/ui/StatsRow";
 import type { StatCardItem } from "../components/ui/StatsRow";
 import { useApiMutation } from "../hooks/useApiMutation";
 import { useApiResource } from "../hooks/useApiResource";
+import { useAuth } from "../hooks/useAuth";
 import { useDebounce } from "../hooks/useDebounce";
 import { useHighlightParam } from "../hooks/useHighlightParam";
 import { useFiliereSemestresMap } from "../hooks/useSemestreFiliereMap";
@@ -54,6 +55,9 @@ type FiliereMutationVariables =
   | { mode: "edit"; id: number; payload: FiliereUpdatePayload };
 
 export function FilieresPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ROLE_ADMIN";
+
   const formId = useId();
   const nomInputId = useId();
   const accreditationSelectId = useId();
@@ -334,101 +338,6 @@ export function FilieresPage() {
     context.semestre,
   ]);
 
-  const columns = useMemo<readonly DataTableColumn<Filiere>[]>(
-    () => [
-      {
-        key: "nom",
-        header: "Nom",
-        render: (item) => item.nom,
-        className: "filieres-col--nom",
-      },
-      {
-        key: "accreditation",
-        header: "Accréditation",
-        className: "filieres-col--accreditation",
-        render: (item) => {
-          const acc = accreditationByFiliereId.get(item.id);
-          if (!acc) {
-            return <span className="page-shell__relation-empty">—</span>;
-          }
-          return (
-            <Link
-              to={`/accreditations?highlight=${acc.id}&filiere=${encodeURIComponent(item.nom)}`}
-              className="page-shell__relation-link"
-            >
-              {acc.nom}
-            </Link>
-          );
-        },
-      },
-      {
-        key: "semestres",
-        header: "Semestres",
-        render: (item) => {
-          const count = semestresByFiliereMap?.get(item.id)?.length ?? 0;
-          return (
-            <button
-              type="button"
-              className={`table-count-badge${count === 0 ? " table-count-badge--empty" : ""}`}
-              onClick={() => setRecapState({ filiere: item, kind: "semestres" })}
-              aria-label={`Voir les semestres de ${item.nom} (${formatCountLabel(count, "semestre")})`}
-            >
-              {formatCountLabel(count, "semestre")}
-            </button>
-          );
-        },
-        align: "center",
-        className: "filieres-col--count",
-      },
-      {
-        key: "modules",
-        header: "Modules",
-        render: (item) => {
-          const count = modulesByFiliereId.get(item.id)?.length ?? 0;
-          return (
-            <button
-              type="button"
-              className={`table-count-badge${count === 0 ? " table-count-badge--empty" : ""}`}
-              onClick={() => setRecapState({ filiere: item, kind: "modules" })}
-              aria-label={`Voir les modules de ${item.nom} (${formatCountLabel(count, "module")})`}
-            >
-              {formatCountLabel(count, "module")}
-            </button>
-          );
-        },
-        align: "center",
-        className: "filieres-col--count",
-      },
-      {
-        key: "professeurs",
-        header: "Professeurs",
-        render: (item) => {
-          const count = professeursByFiliereId.get(item.id)?.length ?? 0;
-          return (
-            <button
-              type="button"
-              className={`table-count-badge${count === 0 ? " table-count-badge--empty" : ""}`}
-              onClick={() =>
-                setRecapState({ filiere: item, kind: "professeurs" })
-              }
-              aria-label={`Voir les professeurs de ${item.nom} (${formatCountLabel(count, "professeur")})`}
-            >
-              {formatCountLabel(count, "professeur")}
-            </button>
-          );
-        },
-        align: "center",
-        className: "filieres-col--count",
-      },
-    ],
-    [
-      accreditationByFiliereId,
-      semestresByFiliereMap,
-      modulesByFiliereId,
-      professeursByFiliereId,
-    ],
-  );
-
   const filterSelects = useMemo<readonly FilterSelectConfig[]>(
     () => [
       {
@@ -485,6 +394,9 @@ export function FilieresPage() {
   );
 
   const openCreateModal = () => {
+    if (!isAdmin) {
+      return;
+    }
     saveMutation.resetError();
     setEditingItem(null);
     setNom("");
@@ -493,6 +405,9 @@ export function FilieresPage() {
   };
 
   const openEditModal = (item: Filiere) => {
+    if (!isAdmin) {
+      return;
+    }
     saveMutation.resetError();
     setEditingItem(item);
     setNom(item.nom);
@@ -509,6 +424,9 @@ export function FilieresPage() {
   };
 
   const openDeleteDialog = (item: Filiere) => {
+    if (!isAdmin) {
+      return;
+    }
     deleteMutation.resetError();
     setDeletingItem(item);
   };
@@ -522,6 +440,9 @@ export function FilieresPage() {
 
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!isAdmin) {
+      return;
+    }
     const cleanNom = nom.trim();
 
     if (editingItem !== null) {
@@ -547,9 +468,10 @@ export function FilieresPage() {
   };
 
   const handleConfirmDelete = () => {
-    if (deletingItem !== null) {
-      void deleteMutation.mutate(deletingItem.id);
+    if (!isAdmin || deletingItem === null) {
+      return;
     }
+    void deleteMutation.mutate(deletingItem.id);
   };
 
   const handleResetFilters = () => {
@@ -599,13 +521,15 @@ export function FilieresPage() {
             >
               Actualiser
             </button>
-            <button
-              type="button"
-              className="page-shell__action-btn page-shell__action-btn--primary"
-              onClick={openCreateModal}
-            >
-              + Ajouter
-            </button>
+            {isAdmin ? (
+              <button
+                type="button"
+                className="page-shell__action-btn page-shell__action-btn--primary"
+                onClick={openCreateModal}
+              >
+                + Ajouter
+              </button>
+            ) : null}
           </div>
         }
       />
@@ -653,32 +577,93 @@ export function FilieresPage() {
           ariaLabel="Filtrer les filières"
         />
 
-        <DataTable
-          columns={columns}
-          data={displayedItems}
+        <EntityCardGrid
+          items={displayedItems}
           keyExtractor={(item) => item.id}
           isLoading={isLoading}
           emptyMessage="Aucune filière trouvée."
           ariaLabel="Liste des filières"
-          highlightedKey={highlightedId}
-          onClearHighlight={clearHighlight}
-          clearHighlightLabel={
-            isFocused ? "Réafficher toute la liste" : undefined
-          }
+          itemCountLabel="filière(s)"
+          highlightedId={highlightedId}
+          isFocused={isFocused}
           highlightMessage={highlightMessage}
-          renderActions={(item) => (
-            <RowActionButtons
-              editLabel={`Modifier ${item.nom}`}
-              deleteLabel={`Supprimer ${item.nom}`}
-              onEdit={() => openEditModal(item)}
-              onDelete={() => openDeleteDialog(item)}
-            />
-          )}
+          defaultHighlightMessage="Filière sélectionnée."
+          notFoundMessage="Filière sélectionnée introuvable dans la liste actuelle."
+          onClearHighlight={clearHighlight}
+          renderCard={(item, { isHighlighted, cardRef }) => {
+            const acc = accreditationByFiliereId.get(item.id);
+            const semestresCount = semestresByFiliereMap?.get(item.id)?.length ?? 0;
+            const modulesCount = modulesByFiliereId.get(item.id)?.length ?? 0;
+            const professeursCount =
+              professeursByFiliereId.get(item.id)?.length ?? 0;
+
+            const counters: readonly EntityCardCounterItem[] = [
+              {
+                key: "semestres",
+                label: "Semestres",
+                count: semestresCount,
+                onClick: () =>
+                  setRecapState({ filiere: item, kind: "semestres" }),
+                ariaLabel: `Voir les semestres de ${item.nom} (${formatCountLabel(semestresCount, "semestre")})`,
+              },
+              {
+                key: "modules",
+                label: "Modules",
+                count: modulesCount,
+                onClick: () =>
+                  setRecapState({ filiere: item, kind: "modules" }),
+                ariaLabel: `Voir les modules de ${item.nom} (${formatCountLabel(modulesCount, "module")})`,
+              },
+              {
+                key: "professeurs",
+                label: "Professeurs",
+                count: professeursCount,
+                onClick: () =>
+                  setRecapState({ filiere: item, kind: "professeurs" }),
+                ariaLabel: `Voir les professeurs de ${item.nom} (${formatCountLabel(professeursCount, "professeur")})`,
+              },
+            ];
+
+            return (
+              <EntityCard
+                title={item.nom}
+                highlighted={isHighlighted}
+                cardRef={cardRef}
+                badge={
+                  acc ? (
+                    <Link
+                      to={`/accreditations?focusId=${acc.id}`}
+                      className="entity-card__badge entity-card__badge--link"
+                    >
+                      {acc.nom}
+                    </Link>
+                  ) : (
+                    <span className="entity-card__badge entity-card__badge--muted">
+                      Sans accréditation
+                    </span>
+                  )
+                }
+                counters={counters}
+                footer={
+                  isAdmin ? (
+                    <RowActionButtons
+                      editLabel={`Modifier ${item.nom}`}
+                      deleteLabel={`Supprimer ${item.nom}`}
+                      onEdit={() => openEditModal(item)}
+                      onDelete={() => openDeleteDialog(item)}
+                    />
+                  ) : undefined
+                }
+              />
+            );
+          }}
         />
       </div>
 
-      <Modal
-        isOpen={isFormOpen}
+      {isAdmin ? (
+        <>
+          <Modal
+            isOpen={isFormOpen}
         onClose={closeFormModal}
         title={
           editingItem !== null ? "Modifier la filière" : "Nouvelle filière"
@@ -764,19 +749,21 @@ export function FilieresPage() {
         </form>
       </Modal>
 
-      <ConfirmDialog
-        isOpen={deletingItem !== null}
-        onClose={closeDeleteDialog}
-        onConfirm={handleConfirmDelete}
-        title="Supprimer la filière"
-        message={
-          deletingItem !== null
-            ? `Voulez-vous vraiment supprimer la filière « ${deletingItem.nom} » ?`
-            : ""
-        }
-        isSubmitting={deleteMutation.isSubmitting}
-        error={deleteMutation.error}
-      />
+          <ConfirmDialog
+            isOpen={deletingItem !== null}
+            onClose={closeDeleteDialog}
+            onConfirm={handleConfirmDelete}
+            title="Supprimer la filière"
+            message={
+              deletingItem !== null
+                ? `Voulez-vous vraiment supprimer la filière « ${deletingItem.nom} » ?`
+                : ""
+            }
+            isSubmitting={deleteMutation.isSubmitting}
+            error={deleteMutation.error}
+          />
+        </>
+      ) : null}
 
       {recapState !== null && recapState.kind === "semestres" ? (
         <EntityRecapModal

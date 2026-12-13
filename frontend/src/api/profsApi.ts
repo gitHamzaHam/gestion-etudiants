@@ -66,4 +66,16 @@ export const profsApi = {
     );
     return data;
   },
+
+  async unassignModule(moduleId: number): Promise<void> {
+    const { data } = await apiClient.get<Affectation[]>(
+      `${ENSEIGNEMENTS_BASE}/module/${moduleId}`,
+    );
+    if (data.length === 0) {
+      return;
+    }
+    await Promise.all(
+      data.map((aff) => apiClient.delete(`${ENSEIGNEMENTS_BASE}/${aff.id}`)),
+    );
+  },
 };

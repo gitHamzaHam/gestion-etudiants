@@ -1,24 +1,23 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { accreditationApi, filiereApi, moduleApi } from "../api/ecoleApi";
 import { profsApi } from "../api/profsApi";
 import { AccreditationCascadeWizard } from "../components/accreditations/AccreditationCascadeWizard";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
-import { DataTable } from "../components/ui/DataTable";
-import type { DataTableColumn } from "../components/ui/DataTable";
 import { EntityRecapModal } from "../components/ui/EntityRecapModal";
 import type { ProfesseurRecapItem } from "../components/ui/EntityRecapModal";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { FilterBar } from "../components/ui/FilterBar";
 import { Modal } from "../components/ui/Modal";
 import { PageHeader } from "../components/ui/PageHeader";
-import { RowActionButtons } from "../components/ui/RowActionButtons";
 import { StatsRow } from "../components/ui/StatsRow";
 import type { StatCardItem } from "../components/ui/StatsRow";
 import { useApiMutation } from "../hooks/useApiMutation";
 import { useApiResource } from "../hooks/useApiResource";
+import { useAuth } from "../hooks/useAuth";
 import { useDebounce } from "../hooks/useDebounce";
 import { useHighlightParam } from "../hooks/useHighlightParam";
+import { useInfiniteList } from "../hooks/useInfiniteList";
 import { useFiliereSemestresMap } from "../hooks/useSemestreFiliereMap";
 import type {
   Accreditation,
@@ -31,6 +30,7 @@ import type { Professeur } from "../types/professeur";
 import { formatDateDDMMYYYY } from "../utils/dateFormat";
 import { formatCountLabel } from "../utils/formatCount";
 import "./PageShell.css";
+import "./AccreditationsPage.css";
 
 const EMPTY_ACCREDITATIONS: readonly Accreditation[] = [];
 const EMPTY_FILIERES: readonly Filiere[] = [];
@@ -44,6 +44,12 @@ type AccreditationRecapState = {
   kind: "filieres" | "semestres" | "modules" | "professeurs";
 } | null;
 
+type AccreditationStatus =
+  | { variant: "active"; label: "Active" }
+  | { variant: "upcoming"; label: "À venir" }
+  | { variant: "expired"; label: "Expirée" }
+  | { variant: "neutral"; label: "Non définie" };
+
 function getLocalTodayIso(): string {
   const now = new Date();
   const year = now.getFullYear();
@@ -52,7 +58,33 @@ function getLocalTodayIso(): string {
   return `${year}-${month}-${day}`;
 }
 
+function getAccreditationStatus(
+  item: Accreditation,
+  todayIso: string,
+): AccreditationStatus {
+  const debut = item.dateDebut ? item.dateDebut.slice(0, 10) : "";
+  const fin = item.dateFin ? item.dateFin.slice(0, 10) : "";
+  const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
+
+  if (!isoDatePattern.test(debut) || !isoDatePattern.test(fin) || debut > fin) {
+    return { variant: "neutral", label: "Non définie" };
+  }
+
+  if (todayIso < debut) {
+    return { variant: "upcoming", label: "À venir" };
+  }
+
+  if (todayIso > fin) {
+    return { variant: "expired", label: "Expirée" };
+  }
+
+  return { variant: "active", label: "Active" };
+}
+
 export function AccreditationsPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ROLE_ADMIN";
+
   const formId = useId();
   const nomInputId = useId();
   const descriptionInputId = useId();
@@ -241,16 +273,15 @@ export function AccreditationsPage() {
     return map;
   }, [modulesByAccreditationId, professeurById]);
 
+  const todayIso = getLocalTodayIso();
+
   const statsItems = useMemo<readonly StatCardItem[]>(() => {
-    const today = getLocalTodayIso();
     const attachedFilieres = items.reduce(
       (sum, item) => sum + item.filieres.length,
       0,
     );
     const activeCount = items.filter(
-      (item) =>
-        item.dateDebut.slice(0, 10) <= today &&
-        item.dateFin.slice(0, 10) >= today,
+      (item) => getAccreditationStatus(item, todayIso).variant === "active",
     ).length;
 
     return [
@@ -319,7 +350,7 @@ export function AccreditationsPage() {
         ),
       },
     ];
-  }, [items]);
+  }, [items, todayIso]);
 
   const highlightMessage = useMemo(() => {
     if (highlightedId === null) {
@@ -346,117 +377,62 @@ export function AccreditationsPage() {
   const [deletingItem, setDeletingItem] = useState<Accreditation | null>(null);
   const [recapState, setRecapState] = useState<AccreditationRecapState>(null);
 
-  const columns = useMemo<readonly DataTableColumn<Accreditation>[]>(
-    () => [
-      {
-        key: "nom",
-        header: "Nom",
-        render: (item) => item.nom,
-      },
-      {
-        key: "description",
-        header: "Description",
-        render: (item) => item.description,
-        className: "accreditations-col--description",
-      },
-      {
-        key: "dateDebut",
-        header: "Date de début",
-        render: (item) => formatDateDDMMYYYY(item.dateDebut),
-      },
-      {
-        key: "dateFin",
-        header: "Date de fin",
-        render: (item) => formatDateDDMMYYYY(item.dateFin),
-      },
-      {
-        key: "filieres",
-        header: "Filières",
-        render: (item) => {
-          const count = item.filieres.length;
-          return (
-            <button
-              type="button"
-              className={`table-count-badge${count === 0 ? " table-count-badge--empty" : ""}`}
-              onClick={() =>
-                setRecapState({ accreditation: item, kind: "filieres" })
-              }
-              aria-label={`Voir les filières de ${item.nom} (${formatCountLabel(count, "filière")})`}
-            >
-              {formatCountLabel(count, "filière")}
-            </button>
-          );
-        },
-        align: "center",
-      },
-      {
-        key: "semestres",
-        header: "Semestres",
-        render: (item) => {
-          const count = semestresByAccreditationId.get(item.id)?.length ?? 0;
-          return (
-            <button
-              type="button"
-              className={`table-count-badge${count === 0 ? " table-count-badge--empty" : ""}`}
-              onClick={() =>
-                setRecapState({ accreditation: item, kind: "semestres" })
-              }
-              aria-label={`Voir les semestres de ${item.nom} (${formatCountLabel(count, "semestre")})`}
-            >
-              {formatCountLabel(count, "semestre")}
-            </button>
-          );
-        },
-        align: "center",
-      },
-      {
-        key: "modules",
-        header: "Modules",
-        render: (item) => {
-          const count = modulesByAccreditationId.get(item.id)?.length ?? 0;
-          return (
-            <button
-              type="button"
-              className={`table-count-badge${count === 0 ? " table-count-badge--empty" : ""}`}
-              onClick={() =>
-                setRecapState({ accreditation: item, kind: "modules" })
-              }
-              aria-label={`Voir les modules de ${item.nom} (${formatCountLabel(count, "module")})`}
-            >
-              {formatCountLabel(count, "module")}
-            </button>
-          );
-        },
-        align: "center",
-      },
-      {
-        key: "professeurs",
-        header: "Professeurs",
-        render: (item) => {
-          const count =
-            professeursByAccreditationId.get(item.id)?.length ?? 0;
-          return (
-            <button
-              type="button"
-              className={`table-count-badge${count === 0 ? " table-count-badge--empty" : ""}`}
-              onClick={() =>
-                setRecapState({ accreditation: item, kind: "professeurs" })
-              }
-              aria-label={`Voir les professeurs de ${item.nom} (${formatCountLabel(count, "professeur")})`}
-            >
-              {formatCountLabel(count, "professeur")}
-            </button>
-          );
-        },
-        align: "center",
-      },
-    ],
-    [
-      semestresByAccreditationId,
-      modulesByAccreditationId,
-      professeursByAccreditationId,
-    ],
-  );
+  const hasHighlight = highlightedId !== null;
+  const highlightedIndex = hasHighlight
+    ? displayedItems.findIndex((item) => item.id === highlightedId)
+    : -1;
+
+  const { visibleItems, hasMore, sentinelRef, totalCount, visibleCount } =
+    useInfiniteList(displayedItems, 24, {
+      minVisibleCount: highlightedIndex >= 0 ? highlightedIndex + 1 : 0,
+    });
+
+  const highlightedCardRef = useRef<HTMLElement | null>(null);
+  const lastScrolledIdRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (highlightedId === null) {
+      lastScrolledIdRef.current = null;
+      return;
+    }
+
+    if (
+      highlightedIndex < 0 ||
+      highlightedCardRef.current === null ||
+      lastScrolledIdRef.current === highlightedId
+    ) {
+      return;
+    }
+
+    lastScrolledIdRef.current = highlightedId;
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    highlightedCardRef.current.scrollIntoView({
+      block: "center",
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
+  }, [highlightedId, highlightedIndex, visibleCount]);
+
+  const highlightBar = hasHighlight ? (
+    <div className="accreditations-highlight-bar" role="status">
+      <span>
+        {highlightedIndex >= 0
+          ? (highlightMessage ?? "Accréditation sélectionnée.")
+          : "Accréditation sélectionnée introuvable dans la liste actuelle."}
+      </span>
+      <button
+        type="button"
+        className="accreditations-highlight-clear"
+        onClick={clearHighlight}
+      >
+        {isFocused ? "Réafficher toute la liste" : "Effacer la sélection"}
+      </button>
+    </div>
+  ) : null;
 
   const handleRefresh = () => {
     refetch();
@@ -494,6 +470,9 @@ export function AccreditationsPage() {
   );
 
   const openCreateModal = () => {
+    if (!isAdmin) {
+      return;
+    }
     saveMutation.resetError();
     setEditingItem(null);
     setNom("");
@@ -503,7 +482,17 @@ export function AccreditationsPage() {
     setIsFormOpen(true);
   };
 
+  const openWizardModal = () => {
+    if (!isAdmin) {
+      return;
+    }
+    setIsWizardOpen(true);
+  };
+
   const openEditModal = (item: Accreditation) => {
+    if (!isAdmin) {
+      return;
+    }
     saveMutation.resetError();
     setEditingItem(item);
     setNom(item.nom);
@@ -522,6 +511,9 @@ export function AccreditationsPage() {
   };
 
   const openDeleteDialog = (item: Accreditation) => {
+    if (!isAdmin) {
+      return;
+    }
     deleteMutation.resetError();
     setDeletingItem(item);
   };
@@ -535,6 +527,9 @@ export function AccreditationsPage() {
 
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!isAdmin) {
+      return;
+    }
     void saveMutation.mutate({
       id: editingItem !== null ? editingItem.id : null,
       payload: {
@@ -547,9 +542,10 @@ export function AccreditationsPage() {
   };
 
   const handleConfirmDelete = () => {
-    if (deletingItem !== null) {
-      void deleteMutation.mutate(deletingItem.id);
+    if (!isAdmin || deletingItem === null) {
+      return;
     }
+    void deleteMutation.mutate(deletingItem.id);
   };
 
   const recapFilieres =
@@ -586,20 +582,24 @@ export function AccreditationsPage() {
             >
               Actualiser
             </button>
-            <button
-              type="button"
-              className="page-shell__action-btn"
-              onClick={() => setIsWizardOpen(true)}
-            >
-              + Nouveau parcours complet
-            </button>
-            <button
-              type="button"
-              className="page-shell__action-btn page-shell__action-btn--primary"
-              onClick={openCreateModal}
-            >
-              + Ajouter
-            </button>
+            {isAdmin ? (
+              <>
+                <button
+                  type="button"
+                  className="page-shell__action-btn"
+                  onClick={openWizardModal}
+                >
+                  + Nouveau parcours complet
+                </button>
+                <button
+                  type="button"
+                  className="page-shell__action-btn page-shell__action-btn--primary"
+                  onClick={openCreateModal}
+                >
+                  + Ajouter
+                </button>
+              </>
+            ) : null}
           </div>
         }
       />
@@ -653,31 +653,237 @@ export function AccreditationsPage() {
           ariaLabel="Filtrer les accréditations"
         />
 
-        <DataTable
-          columns={columns}
-          data={displayedItems}
-          keyExtractor={(item) => item.id}
-          isLoading={isLoading}
-          emptyMessage="Aucune accréditation trouvée."
-          ariaLabel="Liste des accréditations"
-          highlightedKey={highlightedId}
-          onClearHighlight={clearHighlight}
-          clearHighlightLabel={
-            isFocused ? "Réafficher toute la liste" : undefined
-          }
-          highlightMessage={highlightMessage}
-          renderActions={(item) => (
-            <RowActionButtons
-              editLabel={`Modifier ${item.nom}`}
-              deleteLabel={`Supprimer ${item.nom}`}
-              onEdit={() => openEditModal(item)}
-              onDelete={() => openDeleteDialog(item)}
-            />
+        <div
+          className="accreditations-section"
+          aria-busy={isLoading || undefined}
+        >
+          {isLoading && displayedItems.length === 0 ? (
+            <div className="accreditations-status" role="status">
+              Chargement des données…
+            </div>
+          ) : !isLoading && displayedItems.length === 0 ? (
+            <>
+              {highlightBar}
+              <div className="accreditations-status" role="status">
+                Aucune accréditation trouvée.
+              </div>
+            </>
+          ) : (
+            <>
+              {highlightBar}
+              <ul
+                className="accreditations-grid"
+                aria-label="Liste des accréditations"
+              >
+                {visibleItems.map((item) => {
+                  const isHighlighted =
+                    hasHighlight && item.id === highlightedId;
+                  const status = getAccreditationStatus(item, todayIso);
+                  const trimmedDescription = item.description.trim();
+                  const counters: ReadonlyArray<{
+                    key: "filieres" | "semestres" | "modules" | "professeurs";
+                    label: string;
+                    count: number;
+                    singular: string;
+                  }> = [
+                    {
+                      key: "filieres",
+                      label: "Filières",
+                      count: item.filieres.length,
+                      singular: "filière",
+                    },
+                    {
+                      key: "semestres",
+                      label: "Semestres",
+                      count:
+                        semestresByAccreditationId.get(item.id)?.length ?? 0,
+                      singular: "semestre",
+                    },
+                    {
+                      key: "modules",
+                      label: "Modules",
+                      count:
+                        modulesByAccreditationId.get(item.id)?.length ?? 0,
+                      singular: "module",
+                    },
+                    {
+                      key: "professeurs",
+                      label: "Professeurs",
+                      count:
+                        professeursByAccreditationId.get(item.id)?.length ?? 0,
+                      singular: "professeur",
+                    },
+                  ];
+
+                  return (
+                    <li key={item.id} className="accreditations-grid__item">
+                      <article
+                        ref={isHighlighted ? highlightedCardRef : undefined}
+                        className={`accreditation-card${
+                          isHighlighted ? " accreditation-card--highlighted" : ""
+                        }`}
+                        data-highlighted={isHighlighted ? "true" : undefined}
+                      >
+                        <header className="accreditation-card__header">
+                          <h2 className="accreditation-card__title">
+                            {item.nom}
+                          </h2>
+                          <span
+                            className={`accreditation-card__badge accreditation-card__badge--${status.variant}`}
+                          >
+                            {status.label}
+                          </span>
+                        </header>
+
+                        <div className="accreditation-card__body">
+                          <div className="accreditation-card__period">
+                            <svg
+                              viewBox="0 0 24 24"
+                              width="15"
+                              height="15"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <rect
+                                x="3"
+                                y="4"
+                                width="18"
+                                height="18"
+                                rx="2"
+                                ry="2"
+                              />
+                              <line x1="16" y1="2" x2="16" y2="6" />
+                              <line x1="8" y1="2" x2="8" y2="6" />
+                              <line x1="3" y1="10" x2="21" y2="10" />
+                            </svg>
+                            <span>
+                              {formatDateDDMMYYYY(item.dateDebut)} →{" "}
+                              {formatDateDDMMYYYY(item.dateFin)}
+                            </span>
+                          </div>
+
+                          <p
+                            className={`accreditation-card__description${
+                              trimmedDescription === ""
+                                ? " accreditation-card__description--empty"
+                                : ""
+                            }`}
+                            title={
+                              trimmedDescription !== ""
+                                ? trimmedDescription
+                                : undefined
+                            }
+                          >
+                            {trimmedDescription !== ""
+                              ? trimmedDescription
+                              : "Aucune description."}
+                          </p>
+                        </div>
+
+                        <div className="accreditation-card__counters">
+                          {counters.map((counter) => (
+                            <button
+                              key={counter.key}
+                              type="button"
+                              className={`accreditation-card__counter${
+                                counter.count === 0
+                                  ? " accreditation-card__counter--empty"
+                                  : ""
+                              }`}
+                              onClick={() =>
+                                setRecapState({
+                                  accreditation: item,
+                                  kind: counter.key,
+                                })
+                              }
+                              aria-label={`Voir les ${counter.label.toLowerCase()} de ${item.nom} (${formatCountLabel(counter.count, counter.singular)})`}
+                            >
+                              <span className="accreditation-card__counter-value">
+                                {counter.count}
+                              </span>
+                              <span className="accreditation-card__counter-label">
+                                {counter.label}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+
+                        {isAdmin ? (
+                          <footer className="accreditation-card__footer">
+                            <button
+                              type="button"
+                              className="accreditation-card__action-btn"
+                              onClick={() => openEditModal(item)}
+                              aria-label={`Modifier ${item.nom}`}
+                            >
+                              <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                                <path d="m15 5 4 4" />
+                              </svg>
+                              <span>Modifier</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="accreditation-card__action-btn accreditation-card__action-btn--danger"
+                              onClick={() => openDeleteDialog(item)}
+                              aria-label={`Supprimer ${item.nom}`}
+                            >
+                              <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M3 6h18" />
+                                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                                <line x1="10" x2="10" y1="11" y2="17" />
+                                <line x1="14" x2="14" y1="11" y2="17" />
+                              </svg>
+                              <span>Supprimer</span>
+                            </button>
+                          </footer>
+                        ) : null}
+                      </article>
+                    </li>
+                  );
+                })}
+              </ul>
+              {hasMore ? (
+                <div
+                  ref={sentinelRef}
+                  className="accreditations-sentinel"
+                  aria-live="polite"
+                >
+                  Chargement de la suite…
+                </div>
+              ) : null}
+              <div className="accreditations-footer">
+                {visibleCount} / {totalCount} accréditation(s)
+              </div>
+            </>
           )}
-        />
+        </div>
       </div>
 
-      <Modal
+      {isAdmin ? (
+        <>
+          <Modal
         isOpen={isFormOpen}
         onClose={closeFormModal}
         title={
@@ -800,6 +1006,8 @@ export function AccreditationsPage() {
         onClose={() => setIsWizardOpen(false)}
         onCreated={handleRefresh}
       />
+        </>
+      ) : null}
 
       {recapState !== null && recapState.kind === "filieres" ? (
         <EntityRecapModal
