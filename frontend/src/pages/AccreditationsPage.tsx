@@ -679,7 +679,7 @@ export function AccreditationsPage() {
                   const isHighlighted =
                     hasHighlight && item.id === highlightedId;
                   const status = getAccreditationStatus(item, todayIso);
-                  const trimmedDescription = item.description.trim();
+                  const trimmedDescription = (item.description ?? "").trim();
                   const counters: ReadonlyArray<{
                     key: "filieres" | "semestres" | "modules" | "professeurs";
                     label: string;
