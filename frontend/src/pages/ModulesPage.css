@@ -43,11 +43,11 @@
 }
 
 .modules-status {
-  padding: 1.5rem 1.25rem;
+  padding: 2rem 1.25rem;
   border-radius: var(--radius-md);
-  border: 1px dashed var(--border-strong);
-  background-color: var(--bg-surface);
-  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  background-color: var(--surface);
+  color: var(--muted);
   font-size: 0.9375rem;
   text-align: center;
 }
@@ -263,12 +263,7 @@
 
 .modules-accordion__trigger:hover,
 .modules-accordion__trigger:focus-visible {
-  background-color: rgb(15 23 42 / 0.04);
-}
-
-:root[data-theme="dark"] .modules-accordion__trigger:hover,
-:root[data-theme="dark"] .modules-accordion__trigger:focus-visible {
-  background-color: rgb(255 255 255 / 0.04);
+  background-color: var(--surface-hover);
 }
 
 .modules-accordion__trigger-left {
@@ -345,11 +340,7 @@
 }
 
 .modules-row:hover {
-  background-color: rgb(15 23 42 / 0.04);
-}
-
-:root[data-theme="dark"] .modules-row:hover {
-  background-color: rgb(255 255 255 / 0.04);
+  background-color: var(--surface-hover);
 }
 
 .modules-row--highlighted,
@@ -387,14 +378,9 @@
 
 .modules-row__name-btn:hover,
 .modules-row__name-btn:focus-visible {
-  color: #2563eb;
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-
-:root[data-theme="dark"] .modules-row__name-btn:hover,
-:root[data-theme="dark"] .modules-row__name-btn:focus-visible {
-  color: #58a6ff;
 }
 
 .modules-row__coef {
@@ -436,14 +422,9 @@
 
 .modules-row__prof-link:hover,
 .modules-row__prof-link:focus-visible {
-  color: #2563eb;
+  color: var(--link);
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-
-:root[data-theme="dark"] .modules-row__prof-link:hover,
-:root[data-theme="dark"] .modules-row__prof-link:focus-visible {
-  color: #58a6ff;
 }
 
 .modules-row__prof-name {
@@ -476,18 +457,9 @@
 
 .modules-row__actions .page-shell__icon-btn:hover:not(:disabled),
 .modules-row__actions .page-shell__icon-btn:focus-visible:not(:disabled) {
-  background-color: rgb(15 23 42 / 0.06);
+  background-color: var(--surface-hover-strong);
   border-color: transparent;
-  color: var(--text-primary);
-}
-
-:root[data-theme="dark"]
-  .modules-row__actions
-  .page-shell__icon-btn:hover:not(:disabled),
-:root[data-theme="dark"]
-  .modules-row__actions
-  .page-shell__icon-btn:focus-visible:not(:disabled) {
-  background-color: rgb(255 255 255 / 0.08);
+  color: var(--text);
 }
 
 .modules-row__actions .page-shell__icon-btn--danger {

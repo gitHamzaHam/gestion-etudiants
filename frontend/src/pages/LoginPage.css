@@ -3,11 +3,6 @@
   display: flex;
   flex-direction: column;
   background-color: var(--bg-page);
-  background-image:
-    radial-gradient(ellipse 80% 45% at 50% 0%, var(--main-glow), transparent 70%),
-    radial-gradient(var(--main-dots) 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px;
-  background-repeat: no-repeat, repeat;
 }
 
 .login-page__topbar {
@@ -137,8 +132,8 @@
 }
 
 .login-form__toggle-pw:hover {
-  background-color: var(--accent-soft);
-  color: var(--accent-strong);
+  background-color: var(--surface-muted);
+  color: var(--text-primary);
 }
 
 .login-form__toggle-pw:focus-visible {
@@ -219,9 +214,9 @@
 }
 
 .login-demo__btn:hover:not(:disabled) {
-  background-color: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent-strong);
+  background-color: var(--surface-muted);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
 }
 
 .login-demo__btn:disabled {
@@ -252,10 +247,6 @@
 }
 
 @media (forced-colors: active) {
-  .login-page {
-    background-image: none;
-  }
-
   .login-card {
     border: 2px solid CanvasText;
   }

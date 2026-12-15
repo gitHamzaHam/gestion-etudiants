@@ -9,6 +9,7 @@ import {
 } from "../api/ecoleApi";
 import { profsApi } from "../api/profsApi";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { EmptyStateIllustration } from "../components/ui/EmptyStateIllustration";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { FilterBar } from "../components/ui/FilterBar";
 import type { FilterSelectConfig } from "../components/ui/FilterBar";
@@ -619,7 +620,6 @@ export function ModulesPage() {
         id: "total-modules",
         label: "Total modules",
         value: filteredModules.length,
-        tone: "accent",
         icon: (
           <svg
             viewBox="0 0 24 24"
@@ -1100,16 +1100,20 @@ export function ModulesPage() {
                   })}
                 </div>
               ) : (
-                <p className="modules-empty-prompt__text">
-                  Aucune filière disponible.
-                </p>
+                <>
+                  <EmptyStateIllustration />
+                  <p className="modules-empty-prompt__text">
+                    Aucune filière disponible.
+                  </p>
+                </>
               )}
             </div>
           ) : filiereGroups.length === 0 ? (
             <>
               {highlightBar}
               <div className="modules-status" role="status">
-                Aucun module trouvé.
+                <EmptyStateIllustration />
+                <p>Aucun module trouvé.</p>
               </div>
             </>
           ) : (
@@ -1156,7 +1160,8 @@ export function ModulesPage() {
 
                       {group.semestres.length === 0 ? (
                         <div className="modules-status" role="status">
-                          Aucun semestre dans cette filière.
+                          <EmptyStateIllustration />
+                          <p>Aucun semestre dans cette filière.</p>
                         </div>
                       ) : (
                         <div className="modules-accordions">

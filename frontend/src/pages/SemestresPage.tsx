@@ -9,6 +9,7 @@ import {
 } from "../api/ecoleApi";
 import { profsApi } from "../api/profsApi";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { EmptyStateIllustration } from "../components/ui/EmptyStateIllustration";
 import { EntityRecapModal } from "../components/ui/EntityRecapModal";
 import type { ProfesseurRecapItem } from "../components/ui/EntityRecapModal";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
@@ -415,7 +416,6 @@ export function SemestresPage() {
         id: "total-semestres",
         label: "Total semestres",
         value: displayedSemestres.length,
-        tone: "accent",
         icon: (
           <svg
             viewBox="0 0 24 24"
@@ -958,7 +958,8 @@ export function SemestresPage() {
             <>
               {highlightBar}
               <div className="semestres-status" role="status">
-                Aucun semestre trouvé.
+                <EmptyStateIllustration />
+                <p>Aucun semestre trouvé.</p>
               </div>
             </>
           ) : (
@@ -1040,38 +1041,55 @@ export function SemestresPage() {
                                       {item.nom}
                                     </h3>
                                     <div className="semestre-tile__meta">
-                                      <button
-                                        type="button"
-                                        className="semestre-tile__meta-btn"
-                                        onClick={() =>
-                                          setRecapState({
-                                            semestre: item,
-                                            kind: "modules",
-                                          })
-                                        }
-                                        aria-label={`Voir les modules de ${item.nom} (${formatCountLabel(modulesCount, "module")})`}
-                                      >
-                                        {modulesCount} mod
-                                      </button>
-                                      <span
-                                        className="semestre-tile__meta-sep"
-                                        aria-hidden="true"
-                                      >
-                                        ·
-                                      </span>
-                                      <button
-                                        type="button"
-                                        className="semestre-tile__meta-btn"
-                                        onClick={() =>
-                                          setRecapState({
-                                            semestre: item,
-                                            kind: "professeurs",
-                                          })
-                                        }
-                                        aria-label={`Voir les professeurs de ${item.nom} (${formatCountLabel(professeursCount, "professeur")})`}
-                                      >
-                                        {professeursCount} prof
-                                      </button>
+                                      {modulesCount === 0 &&
+                                      professeursCount === 0 ? (
+                                        <>
+                                          <span>Aucun module rattaché</span>
+                                          {isAdmin ? (
+                                            <Link
+                                              to="/modules"
+                                              className="semestre-tile__empty-link"
+                                            >
+                                              Ajouter
+                                            </Link>
+                                          ) : null}
+                                        </>
+                                      ) : (
+                                        <>
+                                          <button
+                                            type="button"
+                                            className="semestre-tile__meta-btn"
+                                            onClick={() =>
+                                              setRecapState({
+                                                semestre: item,
+                                                kind: "modules",
+                                              })
+                                            }
+                                            aria-label={`Voir les modules de ${item.nom} (${formatCountLabel(modulesCount, "module")})`}
+                                          >
+                                            {modulesCount} mod
+                                          </button>
+                                          <span
+                                            className="semestre-tile__meta-sep"
+                                            aria-hidden="true"
+                                          >
+                                            ·
+                                          </span>
+                                          <button
+                                            type="button"
+                                            className="semestre-tile__meta-btn"
+                                            onClick={() =>
+                                              setRecapState({
+                                                semestre: item,
+                                                kind: "professeurs",
+                                              })
+                                            }
+                                            aria-label={`Voir les professeurs de ${item.nom} (${formatCountLabel(professeursCount, "professeur")})`}
+                                          >
+                                            {professeursCount} prof
+                                          </button>
+                                        </>
+                                      )}
                                     </div>
                                   </div>
 

@@ -1,16 +1,22 @@
 import { useTheme } from "../../hooks/useTheme";
 import "./ThemeToggle.css";
 
-export function ThemeToggle() {
+export interface ThemeToggleProps {
+  iconOnly?: boolean;
+}
+
+export function ThemeToggle({ iconOnly = false }: ThemeToggleProps) {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
+  const label = isDark ? "Passer en mode clair" : "Passer en mode sombre";
 
   return (
     <button
       type="button"
-      className="theme-toggle"
+      className={iconOnly ? "theme-toggle theme-toggle--icon-only" : "theme-toggle"}
       aria-pressed={isDark}
-      aria-label={isDark ? "Passer en mode clair" : "Passer en mode sombre"}
+      aria-label={iconOnly ? "Changer le thème" : label}
+      title={iconOnly ? label : undefined}
       onClick={toggleTheme}
     >
       {isDark ? (
@@ -41,9 +47,11 @@ export function ThemeToggle() {
           <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" />
         </svg>
       )}
-      <span className="theme-toggle__label">
-        {isDark ? "Mode clair" : "Mode sombre"}
-      </span>
+      {!iconOnly ? (
+        <span className="theme-toggle__label">
+          {isDark ? "Mode clair" : "Mode sombre"}
+        </span>
+      ) : null}
     </button>
   );
 }

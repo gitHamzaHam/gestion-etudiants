@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, SyntheticEvent } from "react";
 import "./Modal.css";
 
 export type ModalSize = "default" | "lg" | "xl";
@@ -13,6 +13,7 @@ export interface ModalProps {
   size?: ModalSize;
   className?: string;
   closeOnBackdropClick?: boolean;
+  closeOnEscape?: boolean;
   closeLabel?: string;
 }
 
@@ -38,6 +39,7 @@ export function Modal({
   size = "default",
   className,
   closeOnBackdropClick = true,
+  closeOnEscape = true,
   closeLabel = "Fermer",
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -89,7 +91,7 @@ export function Modal({
         event.target === dialog &&
         isOutsideDialog(dialog, event)
       ) {
-        dialog.close();
+        onClose();
       }
       pointerDownOutside = false;
     };
@@ -101,9 +103,24 @@ export function Modal({
       dialog.removeEventListener("pointerdown", handlePointerDown);
       dialog.removeEventListener("pointerup", handlePointerUp);
     };
-  }, [isOpen, closeOnBackdropClick]);
+  }, [isOpen, closeOnBackdropClick, onClose]);
 
-  const handleDialogClose = () => {
+  const handleDialogCancel = (event: SyntheticEvent<HTMLDialogElement>) => {
+    if (event.target !== dialogRef.current) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (closeOnEscape) {
+      onClose();
+    }
+  };
+
+  const handleDialogClose = (event: SyntheticEvent<HTMLDialogElement>) => {
+    if (event.target !== dialogRef.current) {
+      return;
+    }
+    event.stopPropagation();
     if (isOpenRef.current) {
       onClose();
     }
@@ -121,7 +138,10 @@ export function Modal({
     <dialog
       ref={dialogRef}
       className={modalClasses}
+      role="dialog"
+      aria-modal="true"
       aria-labelledby={titleId}
+      onCancel={handleDialogCancel}
       onClose={handleDialogClose}
       {...({
         closedby: closeOnBackdropClick ? "any" : "closerequest",
@@ -134,9 +154,23 @@ export function Modal({
         <button
           type="button"
           className="modal__close"
+          aria-label={closeLabel}
           onClick={onClose}
         >
-          {closeLabel}
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
         </button>
       </div>
       <div className="modal__body">{children}</div>

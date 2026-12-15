@@ -254,7 +254,6 @@ export function FilieresPage() {
         id: "total-filieres",
         label: "Total filières",
         value: items.length,
-        tone: "accent",
         icon: (
           <svg
             viewBox="0 0 24 24"
@@ -624,6 +623,9 @@ export function FilieresPage() {
               },
             ];
 
+            const hasAttachments =
+              semestresCount > 0 || modulesCount > 0 || professeursCount > 0;
+
             return (
               <EntityCard
                 title={item.nom}
@@ -643,7 +645,19 @@ export function FilieresPage() {
                     </span>
                   )
                 }
-                counters={counters}
+                counters={hasAttachments ? counters : undefined}
+                emptyCountersContent={
+                  !hasAttachments ? (
+                    <>
+                      <span>Aucun semestre rattaché</span>
+                      {isAdmin ? (
+                        <Link to="/semestres" className="entity-card__empty-link">
+                          Ajouter un semestre
+                        </Link>
+                      ) : null}
+                    </>
+                  ) : undefined
+                }
                 footer={
                   isAdmin ? (
                     <RowActionButtons

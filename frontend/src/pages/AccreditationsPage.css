@@ -1,3 +1,110 @@
+.accreditations-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.accreditations-toolbar__search {
+  position: relative;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+}
+
+.accreditations-toolbar__search-icon {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.accreditations-toolbar__input {
+  inline-size: 100%;
+  min-block-size: 2.5rem;
+  padding-block: 0.4375rem;
+  padding-inline: 2.25rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  transition: border-color 150ms ease;
+}
+
+.accreditations-toolbar__input::placeholder {
+  color: var(--text-muted);
+}
+
+.accreditations-toolbar__input:hover {
+  border-color: var(--border-strong);
+}
+
+.accreditations-toolbar__filter {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.accreditations-toolbar__filter-icon {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.accreditations-toolbar__select {
+  appearance: none;
+  min-block-size: 2.5rem;
+  padding-block: 0.4375rem;
+  padding-inline: 2.125rem 2rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.accreditations-toolbar__select:hover {
+  background-color: var(--surface-muted);
+  border-color: var(--border-strong);
+}
+
+.accreditations-toolbar__select option {
+  background-color: var(--surface);
+  color: var(--text-primary);
+}
+
+.accreditations-toolbar__select-chevron {
+  position: absolute;
+  inset-inline-end: 0.625rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+@media (max-width: 480px) {
+  .accreditations-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .accreditations-toolbar__search {
+    flex: 1 1 100%;
+  }
+
+  .accreditations-toolbar__filter,
+  .accreditations-toolbar__select {
+    inline-size: 100%;
+  }
+}
+
 .accreditations-section {
   display: flex;
   flex-direction: column;
@@ -23,7 +130,7 @@
   padding: 0.25rem 0.625rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--accent-border);
-  background-color: var(--bg-surface);
+  background-color: var(--surface);
   color: var(--accent-strong);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -43,34 +150,22 @@
 }
 
 .accreditations-status {
-  padding: 1.5rem 1.25rem;
+  padding: 2rem 1.25rem;
   border-radius: var(--radius-md);
-  border: 1px dashed var(--border-strong);
-  background-color: var(--bg-surface);
-  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  background-color: var(--surface);
+  color: var(--muted);
   font-size: 0.9375rem;
   text-align: center;
 }
 
 .accreditations-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-@media (min-width: 768px) {
-  .accreditations-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1280px) {
-  .accreditations-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 .accreditations-grid__item {
@@ -79,19 +174,18 @@
 }
 
 .accreditation-card {
-  container-type: inline-size;
+  position: relative;
   scroll-margin-block: 3rem;
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
+  gap: 0.75rem;
   flex: 1 1 auto;
   inline-size: 100%;
   min-inline-size: 0;
-  padding: 1.125rem;
+  padding: 1.25rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background-color: var(--bg-surface);
-  box-shadow: var(--shadow-sm);
+  background-color: var(--surface);
   transition:
     border-color 150ms ease,
     box-shadow 150ms ease;
@@ -99,7 +193,11 @@
 
 .accreditation-card:hover {
   border-color: var(--border-strong);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.accreditation-card--menu-open {
+  z-index: 20;
 }
 
 .accreditation-card--highlighted,
@@ -121,7 +219,7 @@
   font-size: 1.0625rem;
   font-weight: 700;
   color: var(--text-primary);
-  line-height: 1.3;
+  line-height: 1.35;
   overflow-wrap: anywhere;
   min-inline-size: 0;
 }
@@ -130,7 +228,7 @@
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  padding: 0.1875rem 0.5625rem;
+  padding: 0.1875rem 0.625rem;
   border-radius: 9999px;
   border: 1px solid transparent;
   font-size: 0.75rem;
@@ -146,9 +244,9 @@
 }
 
 .accreditation-card__badge--upcoming {
-  background-color: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent-strong);
+  background-color: var(--status-info-bg);
+  border-color: var(--status-info-border);
+  color: var(--status-info-text);
 }
 
 .accreditation-card__badge--expired {
@@ -173,7 +271,7 @@
 .accreditation-card__period {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.4375rem;
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--text-secondary);
@@ -185,89 +283,61 @@
   color: var(--text-muted);
 }
 
-.accreditation-card__description {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.5;
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
-}
-
-.accreditation-card__description--empty {
-  color: var(--text-muted);
-  font-style: italic;
-}
-
 .accreditation-card__counters {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-block-start: auto;
-}
-
-@container (width < 220px) {
-  .accreditation-card__counters {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.accreditation-card__counter {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.125rem;
-  padding: 0.5rem 0.625rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background-color: var(--bg-page);
-  color: var(--text-primary);
-  text-align: start;
-  cursor: pointer;
-  min-inline-size: 0;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.375rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  line-height: 1.5;
 }
 
-.accreditation-card__counter-value {
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
+.accreditation-card__counter-sep {
+  color: var(--text-muted);
+  user-select: none;
 }
 
-.accreditation-card__counter-label {
-  font-size: 0.75rem;
-  font-weight: 500;
+.accreditation-card__counter-link {
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background-color: transparent;
   color: var(--text-secondary);
-  line-height: 1.25;
-  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: color 150ms ease;
 }
 
-.accreditation-card__counter--empty {
-  background-color: var(--bg-surface);
-  color: var(--text-muted);
+.accreditation-card__counter-link:hover,
+.accreditation-card__counter-link:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-.accreditation-card__counter--empty .accreditation-card__counter-label {
-  color: var(--text-muted);
+.accreditation-card__empty-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.625rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  line-height: 1.5;
 }
 
-.accreditation-card__counter:hover:not(:disabled),
-.accreditation-card__counter:focus-visible:not(:disabled) {
-  background-color: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent-strong);
+.accreditation-card__empty-link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  border-radius: 3px;
 }
 
-.accreditation-card__counter:hover:not(:disabled) .accreditation-card__counter-label,
-.accreditation-card__counter:focus-visible:not(:disabled) .accreditation-card__counter-label {
+.accreditation-card__empty-link:hover,
+.accreditation-card__empty-link:focus-visible {
   color: var(--accent-strong);
 }
 
@@ -275,9 +345,9 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  flex-wrap: wrap;
   gap: 0.5rem;
-  padding-block-start: 0.75rem;
+  margin-block-start: 0.25rem;
+  padding-block-start: 0.875rem;
   border-block-start: 1px solid var(--border);
 }
 
@@ -285,14 +355,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 0.375rem 0.625rem;
+  padding: 0.375rem 0.75rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background-color: transparent;
+  background-color: var(--surface);
   color: var(--text-secondary);
   font-size: 0.8125rem;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.3;
   cursor: pointer;
   white-space: nowrap;
   transition:
@@ -308,22 +378,182 @@
   pointer-events: none;
 }
 
-.accreditation-card__action-btn:hover:not(:disabled),
-.accreditation-card__action-btn:focus-visible:not(:disabled) {
-  background-color: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent-strong);
+.accreditation-card__action-btn:hover:not(:disabled) {
+  background-color: var(--surface-muted);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
 }
 
-.accreditation-card__action-btn--danger {
+.accreditation-card__menu-wrap {
+  position: relative;
+}
+
+.accreditation-card__menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.accreditation-card__menu-btn:hover {
+  background-color: var(--surface-muted);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.accreditation-card__menu {
+  position: absolute;
+  inset-block-start: calc(100% + 0.375rem);
+  inset-inline-end: 0;
+  z-index: 30;
+  min-inline-size: 11.25rem;
+  padding: 0.375rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.accreditation-card__menu-item {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  padding: 0.4375rem 0.625rem;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background-color: transparent;
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.accreditation-card__menu-item:hover {
+  background-color: var(--surface-muted);
+}
+
+.accreditation-card__menu-item--danger {
   color: var(--status-error-text);
+  font-weight: 600;
 }
 
-.accreditation-card__action-btn--danger:hover:not(:disabled),
-.accreditation-card__action-btn--danger:focus-visible:not(:disabled) {
+.accreditation-card__menu-item--danger:hover {
   background-color: var(--status-error-bg);
-  border-color: var(--status-error-border);
-  color: var(--status-error-text);
+}
+
+.accreditations-wizard-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--surface-muted);
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.accreditations-wizard-hint__btn {
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.accreditations-wizard-hint__btn:hover:not(:disabled) {
+  background-color: var(--surface-muted);
+}
+
+.accreditation-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.accreditation-detail__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.accreditation-detail__period {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.accreditation-detail__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.accreditation-detail__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.accreditation-detail__description {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.accreditation-detail__description--empty {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.accreditation-detail__filieres {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.accreditation-detail__filiere {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background-color: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
 .accreditations-sentinel {
@@ -340,20 +570,33 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .accreditations-toolbar__input,
+  .accreditations-toolbar__select,
   .accreditations-highlight-clear,
   .accreditation-card,
-  .accreditation-card__counter,
-  .accreditation-card__action-btn {
+  .accreditation-card__counter-link,
+  .accreditation-card__action-btn,
+  .accreditation-card__menu-btn,
+  .accreditation-card__menu-item,
+  .accreditations-wizard-hint__btn {
     transition: none;
   }
 }
 
 @media (forced-colors: active) {
+  .accreditations-toolbar__input,
+  .accreditations-toolbar__select,
   .accreditations-status,
   .accreditation-card,
   .accreditation-card__badge,
-  .accreditation-card__footer {
+  .accreditation-card__footer,
+  .accreditation-card__menu,
+  .accreditation-detail__filiere {
     border-color: CanvasText;
+  }
+
+  .accreditation-card__empty-link {
+    color: LinkText;
   }
 
   .accreditations-highlight-bar {
@@ -363,8 +606,9 @@
   }
 
   .accreditations-highlight-clear,
-  .accreditation-card__counter,
-  .accreditation-card__action-btn {
+  .accreditation-card__action-btn,
+  .accreditation-card__menu-btn,
+  .accreditations-wizard-hint__btn {
     border-color: ButtonText;
     background-color: ButtonFace;
     color: ButtonText;

@@ -22,7 +22,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { to: "/", label: "Dashboard", end: true, icon: "dashboard" },
+  { to: "/", label: "Tableau de bord", end: true, icon: "dashboard" },
   { to: "/accreditations", label: "Accréditations", icon: "accreditations" },
   { to: "/filieres", label: "Filières", icon: "filieres" },
   { to: "/semestres", label: "Semestres", icon: "semestres" },

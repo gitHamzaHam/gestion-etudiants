@@ -108,9 +108,9 @@
 }
 
 .page-shell__action-btn:hover:not(:disabled) {
-  background-color: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent-strong);
+  background-color: var(--surface-muted);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
 }
 
 .page-shell__action-btn:disabled {

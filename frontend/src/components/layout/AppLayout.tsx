@@ -2,13 +2,14 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
-import type { UserRole } from "../../types/auth";
+import type { AuthUser, UserRole } from "../../types/auth";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import { Sidebar } from "./Sidebar";
 import "./AppLayout.css";
@@ -20,6 +21,27 @@ const ROLE_LABELS: Record<string, string> = {
 
 function formatRoleLabel(role: UserRole): string {
   return Object.hasOwn(ROLE_LABELS, role) ? ROLE_LABELS[role] : role;
+}
+
+function getUserInitials(user: AuthUser | null): string {
+  if (!user) {
+    return "AD";
+  }
+  const words = user.fullName
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w.length > 0);
+
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  if (words.length === 1 && words[0].length >= 2) {
+    return words[0].slice(0, 2).toUpperCase();
+  }
+  if (words.length === 1 && words[0].length === 1) {
+    return words[0].toUpperCase();
+  }
+  return user.role === "ROLE_ADMIN" ? "AD" : "IN";
 }
 
 const MOBILE_MEDIA_QUERY = "(max-width: 768px)";
@@ -42,10 +64,65 @@ function getServerMobileSnapshot(): boolean {
 
 export function AppLayout() {
   const sidebarId = useId();
+  const profileMenuId = useId();
   const location = useLocation();
   const { user, logout } = useAuth();
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const profileContainerRef = useRef<HTMLDivElement | null>(null);
+  const profileButtonRef = useRef<HTMLButtonElement | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const backToTopRef = useRef<HTMLButtonElement | null>(null);
+  const prevPathnameRef = useRef<string>(location.pathname);
+  const wasBackToTopShownRef = useRef(false);
+
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  const [profileOpenPathname, setProfileOpenPathname] = useState<string | null>(
+    null,
+  );
+  const isProfileOpen = profileOpenPathname === location.pathname;
+
+  const toggleProfileMenu = useCallback(() => {
+    setProfileOpenPathname((prev) =>
+      prev === location.pathname ? null : location.pathname,
+    );
+  }, [location.pathname]);
+
+  const closeProfileMenu = useCallback(() => {
+    setProfileOpenPathname(null);
+  }, []);
+
+  useEffect(() => {
+    if (!isProfileOpen) {
+      return;
+    }
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        profileContainerRef.current &&
+        event.target instanceof Node &&
+        !profileContainerRef.current.contains(event.target)
+      ) {
+        closeProfileMenu();
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeProfileMenu();
+        profileButtonRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isProfileOpen, closeProfileMenu]);
 
   const isMobile = useSyncExternalStore(
     subscribeMobileQuery,
@@ -95,6 +172,66 @@ export function AppLayout() {
     }
   }, [isMobile, isMobileDrawerActive]);
 
+  useEffect(() => {
+    const mainEl = mainRef.current;
+    if (!mainEl) {
+      return;
+    }
+
+    const handleScroll = () => {
+      setShowBackToTop(mainEl.scrollTop > 300);
+    };
+
+    handleScroll();
+    mainEl.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      mainEl.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (prevPathnameRef.current === location.pathname) {
+      return;
+    }
+    prevPathnameRef.current = location.pathname;
+    const mainEl = mainRef.current;
+    if (!mainEl) {
+      return;
+    }
+    const params = new URLSearchParams(location.search);
+    const hasTargetParam =
+      params.has("focusId") || params.has("highlight") || params.has("id");
+    if (!hasTargetParam) {
+      mainEl.scrollTop = 0;
+    }
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (wasBackToTopShownRef.current && !showBackToTop) {
+      if (document.activeElement === backToTopRef.current) {
+        mainRef.current?.focus({ preventScroll: true });
+      }
+    }
+    wasBackToTopShownRef.current = showBackToTop;
+  }, [showBackToTop]);
+
+  const handleBackToTop = useCallback(() => {
+    const mainEl = mainRef.current;
+    if (!mainEl) {
+      return;
+    }
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    mainEl.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
+    mainEl.focus({ preventScroll: true });
+  }, []);
+
   return (
     <div className="app-shell">
       <a href="#main-content" className="skip-link">
@@ -125,29 +262,90 @@ export function AppLayout() {
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <span className="app-header__title">Espace Administration</span>
+          <span className="app-header__title">Espace administration</span>
         </div>
         <div className="app-header__end">
-          <ThemeToggle />
-          {user ? (
-            <span
-              className={
-                user.role === "ROLE_ADMIN"
-                  ? "app-header__role-badge app-header__role-badge--admin"
-                  : "app-header__role-badge app-header__role-badge--guest"
-              }
-              title={`${user.fullName} (${user.email})`}
+          <ThemeToggle iconOnly />
+          <div ref={profileContainerRef} className="app-header__profile">
+            <button
+              ref={profileButtonRef}
+              type="button"
+              className="app-header__profile-btn"
+              aria-haspopup="menu"
+              aria-expanded={isProfileOpen}
+              aria-controls={profileMenuId}
+              aria-label="Menu du profil"
+              onClick={toggleProfileMenu}
             >
-              {formatRoleLabel(user.role)}
-            </span>
-          ) : null}
-          <button
-            type="button"
-            className="app-header__logout"
-            onClick={logout}
-          >
-            Déconnexion
-          </button>
+              <span className="app-header__avatar" aria-hidden="true">
+                {getUserInitials(user)}
+              </span>
+              <svg
+                className="app-header__chevron"
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+
+            {isProfileOpen ? (
+              <div
+                id={profileMenuId}
+                role="menu"
+                className="app-header__profile-menu"
+                aria-label="Options du profil"
+              >
+                {user ? (
+                  <div className="app-header__profile-info">
+                    <span className="app-header__profile-name">
+                      {user.fullName}
+                    </span>
+                    <span className="app-header__profile-email">
+                      {user.email}
+                    </span>
+                    <span className="app-header__profile-role">
+                      {formatRoleLabel(user.role)}
+                    </span>
+                  </div>
+                ) : null}
+                <div className="app-header__profile-divider" role="separator" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="app-header__profile-logout"
+                  onClick={() => {
+                    closeProfileMenu();
+                    logout();
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="15"
+                    height="15"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
+                  <span>Déconnexion</span>
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
       </header>
 
@@ -169,33 +367,38 @@ export function AppLayout() {
 
       <main
         id="main-content"
+        ref={mainRef}
+        tabIndex={-1}
         className="app-main"
         inert={isMobileDrawerActive || undefined}
       >
-        <svg
-          className="app-main__watermark"
-          viewBox="0 0 240 240"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path d="M40 198V98a80 80 0 0 1 160 0v100" />
-          <path d="M56 198V98a64 64 0 0 1 128 0v100" />
-          <path d="M28 198h184" />
-          <circle cx="120" cy="76" r="10" />
-          <path d="M120 42v24M120 86l-32 58M120 86l32 58" />
-          <path d="M96 122a32 32 0 0 0 48 0" />
-          <path d="M72 152c16-8 34-6 48 4 14-10 32-12 48-4v32c-16-8-34-6-48 4-14-10-32-12-48-4z" />
-          <path d="M120 156v32" />
-          <path d="M84 166c10-4 20-3 28 2M156 166c-10-4-20-3-28 2" />
-        </svg>
         <div className="app-main__inner">
           <Outlet />
         </div>
+        <button
+          ref={backToTopRef}
+          type="button"
+          className={`app-back-to-top${showBackToTop ? " app-back-to-top--visible" : ""}`}
+          aria-label="Revenir en haut"
+          aria-hidden={!showBackToTop || undefined}
+          tabIndex={showBackToTop ? 0 : -1}
+          onClick={handleBackToTop}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.25"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 19V5" />
+            <path d="m5 12 7-7 7 7" />
+          </svg>
+        </button>
       </main>
     </div>
   );

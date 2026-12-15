@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef } from "react";
 import type { ReactNode, Ref } from "react";
 import { Link } from "react-router-dom";
 import { useInfiniteList } from "../hooks/useInfiniteList";
+import { EmptyStateIllustration } from "./ui/EmptyStateIllustration";
 import "./EntityCard.css";
 
 export interface EntityCardCounterItem {
@@ -63,6 +64,7 @@ export interface EntityCardProps {
   badge?: ReactNode;
   children?: ReactNode;
   counters?: readonly EntityCardCounterItem[];
+  emptyCountersContent?: ReactNode;
   footer?: ReactNode;
   compact?: boolean;
   highlighted?: boolean;
@@ -77,6 +79,7 @@ export function EntityCard({
   badge,
   children,
   counters,
+  emptyCountersContent,
   footer,
   compact = false,
   highlighted = false,
@@ -128,6 +131,8 @@ export function EntityCard({
             </button>
           ))}
         </div>
+      ) : emptyCountersContent ? (
+        <div className="entity-card__empty-counters">{emptyCountersContent}</div>
       ) : null}
 
       {footer ? <footer className="entity-card__footer">{footer}</footer> : null}
@@ -251,7 +256,8 @@ export function EntityCardGrid<T>({
         <>
           {highlightBar}
           <div className="entity-status" role="status">
-            {emptyMessage}
+            <EmptyStateIllustration />
+            <p>{emptyMessage}</p>
           </div>
         </>
       ) : (
