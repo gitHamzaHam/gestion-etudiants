@@ -1,6 +1,6 @@
-# Administration École — Gestion Académique
+# Administration d'école — Gestion Académique
 
-> 🚧 **Statut : En cours de développement (Work in Progress)**
+> **Statut : En cours de développement (Work in Progress)**
 
 ## Description
 
@@ -29,6 +29,6 @@ L'ensemble des échanges est sécurisé par une authentification JWT centralisé
 
 - [x] Architecture microservices (Eureka, API Gateway, services métiers)
 - [x] API REST et persistance MySQL
-- [x] Interface React/TypeScript (Dashboard, Accréditations, Filières, Semestres, Modules, Professeurs)
+- [x] Interface React/TypeScript (Dashboard, Accréditations, Filières, Semestres, Modules, Professeurs) pas de version finale.
 - [ ] Intégration événementielle avec Apache Kafka (prochaine étape)
 - [ ] Tests et déploiement Docker
